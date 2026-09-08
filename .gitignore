@@ -10,6 +10,9 @@ BACKUPS_DATA/
 # Virtual environments
 .venv
 .env
+*-key.pem
+*.key
+*.pem
 
 #Other
 *.log

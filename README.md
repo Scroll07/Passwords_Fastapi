@@ -150,3 +150,22 @@ PROXY_PASS=http://api:8000
 |--------|------|------|-------------|
 | GET | `/health` | — | Health check |
 | GET | `/metrics` | Admin | Request metrics (count, active, duration) |
+
+
+
+## Локальная разработка
+
+### 1. Установить mkcert
+
+```bash
+yay -S mkcert nss  # Arch
+# или
+brew install mkcert nss  # macOS
+```
+
+### 2. Создать сертификаты
+
+```bash
+mkcert -install
+mkcert localhost 127.0.0.1 ::1
+```
