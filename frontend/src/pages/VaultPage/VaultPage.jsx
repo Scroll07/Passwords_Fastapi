@@ -306,7 +306,7 @@ function VaultPage() {
                         <p>Create your first password entry in this vault.</p>
 
                         <NavLink
-                            to={`/vaults/${vault.id}/passwords/new`}
+                            to={`/vaults/${vault_id}/entries/new`}
                             className="vault-add-entry-button"
                         >
                             Add first entry
