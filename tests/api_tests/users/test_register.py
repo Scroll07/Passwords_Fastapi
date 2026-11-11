@@ -1,7 +1,7 @@
 import pytest
 from httpx import AsyncClient
 
-from backend.schemas.base import RegisterRequestData
+from backend.schemas.api import RegisterRequestData
 
 
 @pytest.mark.asyncio

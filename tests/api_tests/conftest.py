@@ -11,7 +11,7 @@ from backend.schemas.db_schema import UserRoles, SessionType, CreateUserInDb
 from backend.dao.role_dao import RoleDAO
 from backend.models.model import Base, Users
 import backend.dao.backupDao as dao_file
-from backend.schemas.base import RegisterRequestData
+from backend.schemas.api import RegisterRequestData
 from backend.dependencies import get_db
 from backend.api_dependencies import verify_user, verify_refresh_token
 from backend.dao.userDao import UserDao
