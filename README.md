@@ -113,16 +113,6 @@ PROXY_PASS=http://api:8000
 | POST | `/change-password` | Change password |
 | GET | `/me` | Current user info |
 
-### Backups
-| Method | Path | Description |
-|--------|------|-------------|
-| POST | `/backups/upload` | Upload a backup |
-| GET | `/backups` | List backups |
-| GET | `/backups/{backup_id}` | Get backup details |
-| POST | `/backups/{backup_id}/download` | Download backup |
-| DELETE | `/backups/{backup_id}` | Delete backup |
-| PATCH | `/backups/{backup_id}` | Rename backup |
-| PATCH | `/backups/{backup_id}/change-pin` | Toggle pin |
 
 ### Vaults
 | Method | Path | Description |

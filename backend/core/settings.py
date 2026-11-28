@@ -3,7 +3,6 @@ import os
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
-BACKUPS = BASE_DIR / "BACKUPS_DATA"
 
 
 class Settings:
