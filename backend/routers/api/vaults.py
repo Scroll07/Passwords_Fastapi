@@ -1,9 +1,6 @@
 import base64
 import datetime
-import json
-
 from fastapi import APIRouter, Body, Request, Depends, HTTPException, Query, Response, status
-from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 from cryptography.fernet import InvalidToken
@@ -19,8 +16,6 @@ from backend.api_dependencies import (
 from backend.dao.session_dao import SessionDao
 from backend.dependencies import get_jwt_service
 from backend.models.model import Vaults
-from backend.password_manager.core.config import TEMPORARY_FILES
-from backend.password_manager.services.password import create_user_vault
 from backend.schemas.api import (
     CreateVaultDataRequest, 
     CreateVaultResponse, 
@@ -37,7 +32,7 @@ from backend.schemas.api import (
     PushRequestData
 )
 from backend.schemas.db_schema import SessionType, UserFields
-from backend.schemas.jwt import EncodedToken, JWTDecodedData
+from backend.schemas.jwt import JWTDecodedData
 from backend.dao.userDao import UserDao
 from backend.dao.vaultDao import VaultDao, VaultFields
 from backend.password_manager.core.crypto import (
@@ -64,14 +59,6 @@ logger = get_logger(__name__)
 api_vaults = APIRouter()
 
 
-#Ручка чтобы создать персональный файл с шифрованием
-
-# + добавить функцию чтобы проверять создан ли файл у пользвоателя
-# (функция должна быть где-то в services или в dependencies)
-
-# Добавь логи к каждой ручке
-
-# Добавить роутер для скачивания vault file (Но сначала переделай cli)
 
 @api_vaults.post('/vaults/create', status_code=201)
 async def create_vault__router(
