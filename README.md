@@ -1,55 +1,44 @@
 # Password Manager Backend
 
-Backend API for a client-server password manager built with FastAPI.
-Provides user authentication, JWT access/refresh tokens, role-based access, encrypted vaults, and backup management.
+Backend API and Web server for a client-server password manager built with FastAPI.
+Provides user authentication, JWT access/refresh tokens, role-based access control, and zero-knowledge encrypted vaults.
 
 ## Features
-- User registration and login
-- JWT authentication with access (bearer) and refresh tokens
-- Session management with logout
-- Password change endpoint
+- User registration, login, and account password management
+- JWT authentication (Bearer/Refresh headers for CLI, `HttpOnly`/`Secure` cookies for Web)
 - **Vaults**: create, rename, delete, pin/unpin, unlock with master password
-- **Encrypted password entries**: add, get, delete, update passwords inside vaults (AES Fernet, DEK encrypted with master password)
-- Backup vault: upload, download, rename, delete, pin/unpin
-- Prometheus-compatible `/metrics` endpoint (admin-only)
-- Health check at `/health`
-- Role-based access (user/admin)
-- PostgreSQL database with Alembic migrations
-- Docker-based local setup
+- **Encrypted password entries**: add, get, update, delete entries inside vaults (AES Fernet, DEK encrypted with master password)
+- Role-based access (`user` / `admin`)
+- Prometheus-compatible `/metrics` endpoint (admin-only) and `/health` check
+- PostgreSQL database with async SQLAlchemy 2.0 and Alembic migrations
+- Reverse proxy with HTTPS (Nginx) and Docker Compose setup
 - Telegram bot integration (work in progress)
-- API tests with pytest (55 tests)
+- Automated test suite with `pytest`
 
 ## Tech Stack
-- Python — FastAPI, SQLAlchemy (async), Alembic, cryptography
-- PostgreSQL
-- Docker / Docker Compose
-- pytest
+- **Backend:** Python, FastAPI, SQLAlchemy 2.0 (async), Alembic, cryptography
+- **Database:** PostgreSQL
+- **Frontend:** React, Vite
+- **Infrastructure:** Docker, Docker Compose, Nginx
+- **Testing:** pytest
 
-## Project Structure
-```
-alembic/               — Alembic migrations
-nginx/                 — Nginx configuration
-scripts/               — Entrypoint and helper scripts
-backend/
-  bot/                 — Telegram bot (work in progress)
-  core/                — Settings, DB, logging
-  dao/                 — Data Access Objects
-  dependencies.py      — Dependency injection (auth, validation)
-  exceptions/          — Custom exception handlers
-  metrics/             — Middleware, router, storage (request metrics)
-  models/              — SQLAlchemy ORM models
-  password_manager/    — Password crypto, schemas, password tool
-    core/              — Crypto logic, directories
-    schemas/           — Pydantic schemas for passwords
-  routers/
-    api/               — JSON API endpoints (auth, backups, stats)
-    web/               — Web UI endpoints (vaults, passwords, users, backups)
-  schemas/             — Shared Pydantic schemas
-  services/            — Business logic (JWT, backup, secrets, cookies)
-tests/                 — pytest test suite (unit, integration, api)
-PASSWORDS_DATA/        — Exported passwords, vaults, imports (gitignored)
-BACKUPS_DATA/          — Uploaded backup files (gitignored)
-```
+## Quick Start
+
+1. **Configure environment variables:**
+   ```bash
+   cp .example-env .env
+   ```
+
+2. **Generate local SSL certificates (via `mkcert`):**
+   ```bash
+   mkdir -p nginx/ssl
+   mkcert -key-file nginx/ssl/localhost+2-key.pem -cert-file nginx/ssl/localhost+2.pem localhost 127.0.0.1 ::1
+   ```
+
+3. **Run services with Docker Compose:**
+   ```bash
+   docker compose up --build -d
+   ```
 
 ## Environment Variables
 ```bash
@@ -76,67 +65,7 @@ SERVER_NAME=localhost
 PROXY_PASS=http://api:8000
 ```
 
-## API Endpoints (prefix: `/api`)
-
-### Auth
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| POST | `/register` | — | Register new user |
-| POST | `/login` | — | Login, returns bearer + refresh tokens |
-| POST | `/logout` | Bearer | Invalidate current session |
-| GET | `/refresh` | Refresh | Refresh both tokens |
-| PATCH | `/change-password` | Bearer | Change account password |
-
-### Backups
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| POST | `/backups/upload` | Bearer | Upload a new backup |
-| GET | `/backups` | Bearer | List user's backups |
-| POST | `/backups/download` | Bearer | Download a backup by ID |
-| DELETE | `/backups/{backup_id}` | Bearer | Delete a backup |
-| PATCH | `/backups/{backup_id}` | Bearer | Rename a backup |
-| PATCH | `/backups/{backup_id}/change-pin` | Bearer | Toggle pin on a backup |
-
-### Stats
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| GET | `/backups/stats` | Admin | Backup statistics |
-
-## Web Endpoints (prefix: `/web`)
-
-### Users
-| Method | Path | Description |
-|--------|------|-------------|
-| POST | `/login` | Login with redirect |
-| POST | `/logout` | Logout |
-| GET | `/refresh` | Refresh tokens |
-| POST | `/change-password` | Change password |
-| GET | `/me` | Current user info |
-
-
-### Vaults
-| Method | Path | Description |
-|--------|------|-------------|
-| POST | `/vaults/create` | Create new vault |
-| DELETE | `/vaults/{vault_id}` | Delete vault |
-| POST | `/vaults/{vault_id}/rename` | Rename vault |
-| GET | `/vaults` | List user's vaults |
-| POST | `/vaults/{vault_id}/unlock` | Unlock vault with master password |
-| POST | `/vaults/{vault_id}/status` | Get vault status (locked/unlocked) |
-| GET | `/vaults/{vault_id}/info` | Vault metadata |
-| POST | `/vaults/{vault_id}/change-pin` | Toggle vault pin |
-| POST | `/vaults/{vault_id}/download` | Download vault as encrypted backup |
-
-### Passwords (inside vault)
-| Method | Path | Description |
-|--------|------|-------------|
-| POST | `/vaults/{vault_id}/passwords/add` | Add password entry |
-| POST | `/vaults/{vault_id}/passwords/get` | Get all password entries |
-| POST | `/vaults/{vault_id}/passwords/delete` | Delete password entry |
-| POST | `/vaults/{vault_id}/passwords/update` | Update password entry |
-
-## System Endpoints
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| GET | `/health` | — | Health check |
-| GET | `/metrics` | Admin | Request metrics (count, active, duration) |
+## Documentation
+- [Architecture & Project Structure](docs/architecture.md)
+- [API & Web Routes](docs/routes.md)
+- [Testing](docs/testing.md)
