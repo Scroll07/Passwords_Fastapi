@@ -29,7 +29,6 @@ services:
     volumes:
       - ./backend:/app/backend/
       - ./alembic:/app/alembic
-      - ./BACKUPS_DATA:/app/BACKUPS_DATA
       - ./PASSWORDS_DATA:/app/PASSWORDS_DATA
     env_file:
       - .env
