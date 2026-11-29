@@ -33,7 +33,7 @@ jobs:
         run: uv sync --locked --dev
 
       - name: Run Docker Compose
-        run: docker compose -f test-docker-compose.yml --env-file .test.env up db -d
+        run: docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db -d
 
       - name: Alembic revision
         run: ./.venv/bin/alembic upgrade head
