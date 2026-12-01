@@ -35,7 +35,7 @@ Interactive Swagger UI: `https://localhost/api/docs`
 | `POST` | `/api/vaults/create` | Bearer | Create a new encrypted vault on the server | `201`, `401`, `409` |
 | `GET` | `/api/vaults` | Bearer | List user vaults (supports `sort_by` query param) | `401` |
 | `GET` | `/api/vaults/{vault_id}` | Bearer | Get metadata of a specific vault | `401`, `404` |
-| `DELETE` | `/api/vaults/{vault_id}` | Bearer | Delete a vault | `401`, `404` |
+| `POST` | `/api/vaults/{vault_id}/delete` | Bearer + Vault | Delete a vault | `401`, `404` |
 | `POST` | `/api/vaults/{vault_id}/rename` | Bearer + Vault | Rename vault and increment version | `401`, `404` |
 | `POST` | `/api/vaults/{vault_id}/change-pin` | Bearer + Vault | Toggle vault `pinned` flag | `401`, `404` |
 | `POST` | `/api/vaults/{vault_id}/download` | Bearer + Vault | Download encrypted vault as `.json` attachment | `401`, `404` |

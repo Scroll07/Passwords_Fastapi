@@ -125,8 +125,8 @@ async def test__delete_vault_without_vault_token__401(
     vault_id = await vault_factory(vault_name='Test vault', username=username)
     header = await bearer_header_fabric(username=username)
     
-    response = await client.delete(
-        url=f'/api/vaults/{vault_id}',
+    response = await client.post(
+        url=f'/api/vaults/{vault_id}/delete',
         headers=header
     )
     assert response.status_code == 401

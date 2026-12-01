@@ -158,8 +158,8 @@ async def get_user_vault__router(
         dao = VaultDao(session=db)
         vault = await dao.get_vault_by_field(field=VaultFields.ID, value= vault_id, user_id=user_id)
 
-        # if vault is None:
-        #     raise HTTPException(404, detail="You do not have vault with such id")
+        if vault is None:
+            raise HTTPException(404, detail="You do not have vault with such id")
     
         vault_data = VaultData.model_validate(vault)
 
@@ -177,12 +177,13 @@ async def get_user_vault__router(
         )
         raise HTTPException(500, 'Internal server error')
 
-@api_vaults.delete('/vaults/{vault_id}') # change to post and path='/vaults/{vault_id}/delete'
-async def delete_vault__router(  # add verify_vault_session dependencie
+@api_vaults.post('/vaults/{vault_id}/delete')
+async def delete_vault__router(
     vault_id: int,
     token_data: JWTDecodedData = Depends(verify_user),
     vault: Vaults = Depends(api__check_vault_exists),
     db: AsyncSession = Depends(get_db),
+    vault_data: RequstVaultDependecie = Depends(verify_vault_session)
 ):
     user_id = int(token_data.sub)
     logger.info("Delete vault attempt; user_id=%s vault_id=%s", user_id, vault_id)
@@ -295,8 +296,6 @@ async def download_vault__router(
     logger.info("Download vault; user_id=%s vault_id=%s", user_id, vault_id)
 
     try:
-        # Написать download router когда переделаю CLI, потому что непонятно какую структуру файла собирать
-        
         vault_dao = VaultDao(session=db)
         encrypted_vault_data = await vault_dao.get_encrypted_vault_data(user_id=user_id, vault_id=vault.id)
         if encrypted_vault_data is None:
@@ -571,26 +570,6 @@ async def pull_vault(
         status=PullStatuses.PULLED
     )
 
-
-# @api_vaults.post('/vaults/{vault_id}/sync')
-# async def sync_vault(
-    # Данные которые которые должны получить от клиента:
-    #   - base_version: int - версия от которой он делает изменения
-    #   - current_version: int - текущая версия до которой он дошел
-    #   - 
-    
-    
-    
-    
-    
-    
-# ):
-    # 3 Варианта, сначала сравнниваем версии vaults: одну от пользователя, вторую - из бд:
-        # - Клиентская версия ниже чем в бд: в таком случае данные encrypted_vault в ответе на клиент (на клиенте обновляем vault данными из ответа)
-        # - Клиентска и в бд версии совпадают: возвращаем MessageResponse типа все хорошо
-        # - Клиенская версия выше чем в бд: это и так ручка /vaults/vaullt_id/sync тут надо либо еще одну ручку создавать либо
-        #   делать необязательные параметры encrypted_vault  
-        
         
         
         
