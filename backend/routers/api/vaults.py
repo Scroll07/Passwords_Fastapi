@@ -158,6 +158,9 @@ async def get_user_vault__router(
         dao = VaultDao(session=db)
         vault = await dao.get_vault_by_field(field=VaultFields.ID, value= vault_id, user_id=user_id)
 
+        # if vault is None:
+        #     raise HTTPException(404, detail="You do not have vault with such id")
+    
         vault_data = VaultData.model_validate(vault)
 
         return {
@@ -174,8 +177,8 @@ async def get_user_vault__router(
         )
         raise HTTPException(500, 'Internal server error')
 
-@api_vaults.delete('/vaults/{vault_id}')
-async def delete_vault__router(
+@api_vaults.delete('/vaults/{vault_id}') # change to post and path='/vaults/{vault_id}/delete'
+async def delete_vault__router(  # add verify_vault_session dependencie
     vault_id: int,
     token_data: JWTDecodedData = Depends(verify_user),
     vault: Vaults = Depends(api__check_vault_exists),

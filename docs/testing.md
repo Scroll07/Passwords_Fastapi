@@ -39,6 +39,7 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
 ---
 
 ## Api Tests (tests using http)
+* `/tests/api_tests/types.py` - Protocol Schemes for tests
 
 * `/tests/api_tests/users/test_login.py` - Tests for `url/api/login`
   * `test_login__ok`
@@ -61,6 +62,15 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
   * `test_register__ok`
   * `test_register__duplicate__returns_conflict`
 
+* `/tests/api_tests/vaults/test_vault_security.py` - Tests for `/api/vaults` access, bearer and vault token authorization
+  * `test__get_non_existing_vault__404`
+  * `test__get_vault__200`
+  * `test__get_vault__401`
+  * `test__get_vaults__200`
+  * `test__get_vaults__401`
+  * `test__rename_vault_without_vault_token__401`
+  * `test__delete_vault_without_vault_token__401`
+
 ---
 
 ## Missing Tests
@@ -73,10 +83,11 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
 
 ### Api Tests: *(Priority: Critical)*
 * **Vaults:**
-  * Попытка управлять чужим vault
-  * Попытка управлять несуществующим vault
-  * Попытка управлять имея только bearer token
-  * Попытка управлять имея только vault token
+  * Попытка управлять несуществующим vault (partly done)
+  * Попытка управлять имея только bearer token (done)
+  * Попытка управлять имея только vault token (not started)
+  * Добавить тест на подмену vault_id при get_vault и get_vaults (not started)
+  * Добавить тест на подмену токена в vault actions (not started)
 
 ### Web Tests: *(Priority: High)*
 * `/web/register`
