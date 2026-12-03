@@ -234,6 +234,10 @@ async def verify_vault_session(
         vault_token = request.cookies.get("vault_token")
         if vault_token is None:            
             raise HTTPException(401, "No vault token")
+        vault_id = request.path_params.get("vault_id")
+        if not vault_id:
+            raise HTTPException(400, detail="Wrong uri path")
+        vault_id = int(vault_id)
         token_data = jwt_service.verify_vault_token(token=vault_token)
         user_id = int(token_data.sub)
         user_dao = UserDao(session=db)
@@ -249,9 +253,10 @@ async def verify_vault_session(
             raise HTTPException(401, "Wrong session id, session does not exists")
         if not session.is_active:
             raise HTTPException(401, "Session was expired, try to use master password")
-    
-        if user.id != user_id:
+        if not (user.id == user_id == vault.user_id == session.user_id):
             raise HTTPException(401, "Invalid session binding")
+        if not (session.vault_id == vault.id == vault_id):
+            raise HTTPException(404, "No vault with such id")
         
         # get dek
         encrypted_dek = token_data.encrypted_dek
