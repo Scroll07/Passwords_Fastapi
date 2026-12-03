@@ -1,11 +1,12 @@
 from httpx import AsyncClient
 
 from backend.schemas.vaults import VaultData
-from tests.api_tests.types import (
+from tests.integration.api_tests.types import (
     UserFabricProtocol, 
     VaultFabricProtocol,
     BearerFabricProtocol,
     BearerHeaderFabricProtocol,
+    VaultHeaderFabricProtocol,
     VaultBearerHeadersFabricProtocol
 )
 
@@ -49,7 +50,6 @@ async def test__get_vault__401(
     client: AsyncClient,
     user_factory: UserFabricProtocol,
     vault_factory: VaultFabricProtocol,
-    bearer_header_fabric: BearerHeaderFabricProtocol,
     ):
     username = USERNAME
     await user_factory(username=username)
@@ -108,7 +108,7 @@ async def test__rename_vault_without_vault_token__401(
     header = await bearer_header_fabric(username=username)
     
     response = await client.post(
-        url=f'/api/vaults/{vault_id}',
+        url=f'/api/vaults/{vault_id}/rename',
         headers=header,
         json='New name'
     )
@@ -131,6 +131,121 @@ async def test__delete_vault_without_vault_token__401(
     )
     assert response.status_code == 401
     
+async def test__get_another_users_vault__404(
+    client: AsyncClient,
+    user_factory: UserFabricProtocol,
+    vault_factory: VaultFabricProtocol,
+    bearer_header_fabric: BearerHeaderFabricProtocol,
+):
+    # Creating users
+    user_1 = USERNAME + '_1'
+    user_2 = USERNAME + '_2'
+    await user_factory(username=user_1)
+    await user_factory(username=user_2)
+    
+    # Create vault for first user
+    vault_id = await vault_factory(vault_name="Vault", username=user_1)
+    
+    # Second user tries to get vault_data using user_1's vault_id
+    header = await bearer_header_fabric(username=user_2)
+    response = await client.get(
+        url=f"/api/vaults/{vault_id}",
+        headers=header
+    )
+    assert response.status_code == 404
+
+    
+async def test__delete_another_users_vault_with_stolen_vault_token__404(
+    client: AsyncClient,
+    user_factory: UserFabricProtocol,
+    vault_factory: VaultFabricProtocol,
+    bearer_header_fabric: BearerHeaderFabricProtocol,
+    vault_header_fabric: VaultHeaderFabricProtocol
+):
+    # Creating users
+    user_1 = USERNAME + '_1'
+    user_2 = USERNAME + '_2'
+    await user_factory(username=user_1)
+    await user_factory(username=user_2)
+    
+    # Create vault for first user
+    vault_id = await vault_factory(vault_name="Vault", username=user_1)
+    
+    # Delete request with bearer token of second user
+    b_header = await bearer_header_fabric(username=user_2)
+    v_header = await vault_header_fabric(username=user_1, vault_id=vault_id)
+    headers = {
+        "Authorization": b_header['Authorization'],
+        "Vault": v_header['Vault']
+    }
+    response = await client.post(
+        url=f'/api/vaults/{vault_id}/delete',
+        headers=headers
+    )
+    
+    assert response.status_code == 404
     
 
+async def test__delete_vault_with_another_users_vault_token__404(
+    client: AsyncClient,
+    user_factory: UserFabricProtocol,
+    vault_factory: VaultFabricProtocol,
+    bearer_header_fabric: BearerHeaderFabricProtocol,
+    vault_header_fabric: VaultHeaderFabricProtocol
+):
+    # Creating users
+    user_1 = USERNAME + '_1'
+    user_2 = USERNAME + '_2'
+    await user_factory(username=user_1)
+    await user_factory(username=user_2)
+    
+    # Create vaults for users
+    v_1_id = await vault_factory(vault_name="Vault", username=user_1)
+    v_2_id = await vault_factory(vault_name="Vault", username=user_2)
+    
+    
+    
+    # Delete request with vault token of second user
+    b_header = await bearer_header_fabric(username=user_1)
+    v_header = await vault_header_fabric(username=user_2, vault_id=v_2_id)
+    headers = {
+        "Authorization": b_header['Authorization'],
+        "Vault": v_header['Vault']
+    }
+    response = await client.post(
+        url=f'/api/vaults/{v_1_id}/delete', # Trying to delete v_1_id using token of v_2_id
+        headers=headers
+    )
+    
+    assert response.status_code == 404
+
+async def test__rename_vault_with_mismatched_vault_token__404(
+    client: AsyncClient,
+    user_factory: UserFabricProtocol,
+    vault_factory: VaultFabricProtocol,
+    bearer_header_fabric: BearerHeaderFabricProtocol,
+    vault_header_fabric: VaultHeaderFabricProtocol
+):
+    # Create a user
+    username = USERNAME
+    await user_factory(username=username)
+    
+    # Create 2 vaults
+    v_1_id = await vault_factory(vault_name="Vault 1", username=username)
+    v_2_id = await vault_factory(vault_name="Vault 2", username=username)
+    
+    # Rename request to "Vault 1" using vault token of "Vault 2"
+    b_header = await bearer_header_fabric(username=username)
+    v_header = await vault_header_fabric(username=username, vault_id=v_2_id)
+    headers = {
+        "Authorization": b_header['Authorization'],
+        "Vault": v_header['Vault']
+    }
+    response = await client.post(
+        url=f'/api/vaults/{v_1_id}/rename',
+        headers=headers,
+        json='New name'
+    )
+    response_data = response.json()
+    print(response_data)
     

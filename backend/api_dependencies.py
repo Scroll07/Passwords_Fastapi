@@ -6,12 +6,12 @@ from jwt.exceptions import InvalidTokenError, ExpiredSignatureError
 
 from backend.dao.session_dao import SessionDao
 from backend.dao.vaultDao import VaultDao, VaultFields
-from backend.dependencies import get_db, get_jwt_service
+from backend.dependencies import get_db
 from backend.models.model import Vaults
 from backend.schemas.db_schema import UserFields, UserRoles, SessionType
 from backend.dao.userDao import UserDao
 from backend.schemas.jwt import JWTDecodedData
-from backend.services.jwt_service import JWT_Service, create_token_and_session
+from backend.services.jwt_service import JWT_Service, create_token_and_session, get_jwt_service
 from backend.schemas.base import ChangePasswordSchema
 from backend.core.logger import get_logger
 from backend.services.secrets import DekFernet

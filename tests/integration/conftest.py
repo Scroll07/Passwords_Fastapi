@@ -1,11 +1,11 @@
 import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
+from sqlalchemy import text
 from typing import AsyncIterator
 from httpx import AsyncClient, ASGITransport
 
 from main import app
-from tests.conftest import TEST_ENGINE_URL
 from backend.schemas.jwt import JWTDecodedData
 from backend.schemas.db_schema import UserRoles, SessionType, CreateUserInDb
 from backend.dao.role_dao import RoleDAO
@@ -15,12 +15,44 @@ from backend.schemas.api import (
     LoginRequest, 
     CreateVaultDataRequest
 )
-from tests.api_tests.types import BearerHeaderFabricProtocol
+from tests.integration.api_tests.types import BearerHeaderFabricProtocol
 from backend.dependencies import get_db
 from backend.api_dependencies import verify_user, verify_refresh_token
 from backend.dao.userDao import UserDao
+from backend.models.model import Base
+from backend.schemas.jwt import JWTDecodedData
+from backend.schemas.db_schema import SessionType
+
+
 
 TEST_USER_PASSWORD = 'Strong_password_123'
+TEST_ENGINE_URL = "postgresql+asyncpg://test_user:test_pass@localhost:5432/test_db"
+
+
+
+test_engine = create_async_engine(url=TEST_ENGINE_URL)
+test_session = async_sessionmaker(test_engine, class_=AsyncSession, expire_on_commit=False)
+
+@pytest_asyncio.fixture(scope='session', autouse=True)
+async def prepare_db():
+    async with test_engine.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
+        await conn.run_sync(Base.metadata.create_all)
+    
+    yield
+    
+    await test_engine.dispose()
+
+@pytest_asyncio.fixture
+async def db_session() -> AsyncIterator[AsyncSession]:
+    async with test_session() as session:
+        await session.execute(text("TRUNCATE TABLE users, roles, sessions, vaults RESTART IDENTITY CASCADE"))
+        await session.commit()
+        
+        yield session
+        
+    await test_engine.dispose()
+    
 
 @pytest_asyncio.fixture
 async def user_factory(client: AsyncClient):
@@ -44,7 +76,7 @@ async def vault_factory(client: AsyncClient):
         assert response.status_code == 200
         
         response_data = response.json()
-        bearer_token = response_data['bearer_token']
+        bearer_token = response_data['bearer_token']['token']
         assert bearer_token is not None
     
         data = CreateVaultDataRequest(
@@ -95,10 +127,30 @@ async def bearer_header_fabric(client: AsyncClient):
         assert response.status_code == 200
         
         response_data = response.json()
-        bearer_token = response_data['bearer_token']
+        bearer_token = response_data['bearer_token']['token']
         assert bearer_token is not None
         return {'Authorization': f"Bearer {bearer_token}"}
     return _get_bearer_header
+
+@pytest_asyncio.fixture
+async def vault_header_fabric(client: AsyncClient, bearer_header_fabric: BearerHeaderFabricProtocol):
+    async def _get_vault_header(username: str, vault_id: int, password: str = TEST_USER_PASSWORD):
+        header = await bearer_header_fabric(username=username, password=password)
+        response = await client.post(
+            url=f"/api/vaults/{vault_id}/unlock",
+            headers=header,
+            json='test'
+        )
+        assert response.status_code == 200
+        
+        response_data = response.json()
+        vault_token = response_data['vault_token']
+        assert vault_token is not None
+        
+        vault_header = {'Vault': vault_token}
+        return vault_header
+        
+    return _get_vault_header
     
 @pytest_asyncio.fixture
 async def vault_bearer_headers_fabric(client: AsyncClient, bearer_header_fabric: BearerHeaderFabricProtocol):
@@ -213,3 +265,14 @@ async def test_user(init_db, db_session: AsyncSession) -> Users:
         role_id=user_role.id
     )
     return new_user
+
+
+
+
+
+
+
+
+
+
+

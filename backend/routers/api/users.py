@@ -4,12 +4,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api_dependencies import validate_change_passwords, verify_refresh_token, verify_user
 from backend.dao.session_dao import SessionDao
-from backend.services.jwt_service import JWT_Service, create_token_and_session
+from backend.services.jwt_service import JWT_Service, create_token_and_session, get_jwt_service
 from backend.dao.role_dao import RoleDAO
 from backend.schemas.jwt import JWTDecodedData
 from backend.schemas.db_schema import UserFields, UserRoles, CreateUserInDb, SessionType
 from backend.schemas.api import LoginRequest, LoginResponse, MessageResponse, RefreshResponse, RegisterRequestData
-from backend.dependencies import get_db, get_jwt_service
+from backend.dependencies import get_db
 from backend.schemas.base import ChangePasswordSchema
 from backend.dao.userDao import UserDao
 from backend.services.secrets import hash_password, verify_password

@@ -14,7 +14,6 @@ from backend.api_dependencies import (
     verify_vault_session
 )
 from backend.dao.session_dao import SessionDao
-from backend.dependencies import get_jwt_service
 from backend.models.model import Vaults
 from backend.schemas.api import (
     CreateVaultDataRequest, 
@@ -41,7 +40,7 @@ from backend.password_manager.core.crypto import (
     decrypt_vault_passwords
 )
 from backend.schemas.vaults import EncryptedUserVault, VaultData
-from backend.services.jwt_service import JWT_Service, create_token_and_session
+from backend.services.jwt_service import JWT_Service, create_token_and_session, get_jwt_service
 
 
 
@@ -77,7 +76,7 @@ async def create_vault__router(
         if vault is not None:
             raise HTTPException(409, "Vault with this name already exists")
         
-        encrypted_dek_bytes = base64.b64decode(payload.encrypted_dek) 
+        encrypted_dek_bytes = payload.encrypted_dek.encode('ascii')
         new_vault = await vault_dao.create_vault(
             user_id=user_id,
             name=vault_name,

@@ -28,7 +28,7 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
 
 ## Integration Tests
 
-* `/tests/integration_tests/test_password_tool.py` - Tests for `/backend/password_manager/password_tool.py` (password tool + database)
+* `/tests/integration/password_tool/test_password_tool.py` - Tests for `/backend/password_manager/password_tool.py` (password tool + database)
   * `test_add_command`
   * `test_get_command`
   * `test_edit_command`
@@ -36,33 +36,30 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
   * `test_get_few_passwords`
   * `test_delete_few_passwords`
 
----
 
-## Api Tests (tests using http)
-* `/tests/api_tests/types.py` - Protocol Schemes for tests
 
-* `/tests/api_tests/users/test_login.py` - Tests for `url/api/login`
+### Api Tests (tests using http)
+* `/tests/integration/api_tests/types.py` - Protocol Schemes for tests
+
+* `/tests/integration/api_tests/users/test_login.py` - Tests for `url/api/login`
   * `test_login__ok`
   * `test_login__wrong_creds__returns_unauthorized`
 
-* `/tests/api_tests/users/test_logout.py` - Tests for `url/api/logout`
+* `/tests/integration/api_tests/users/test_logout.py` - Tests for `url/api/logout`
   * `test_logout__ok`
 
-* `/tests/api_tests/users/test_protected.py` - Tests for checking bearer token header for `/api` urls
-  * `test_protected_route__without_token__returns_unauthorized`
-
-* `/tests/api_tests/users/test_refresh.py` - Tests checking refresh token
+* `/tests/integration/api_tests/users/test_refresh.py` - Tests checking refresh token
   * `test_refresh_token__ok`
   * `test_refresh_token__wrong_token__returns_unauthorized`
 
-* `/tests/api_tests/users/test_register_validation.py` - Parametrize tests for `/api/register` router
+* `/tests/integration/api_tests/users/test_register_validation.py` - Parametrize tests for `/api/register` router
   * `test_register_validation__various_fields`
 
-* `/tests/api_tests/users/test_register.py` - Tests for `/api/register` router
+* `/tests/integration/api_tests/users/test_register.py` - Tests for `/api/register` router
   * `test_register__ok`
   * `test_register__duplicate__returns_conflict`
 
-* `/tests/api_tests/vaults/test_vault_security.py` - Tests for `/api/vaults` access, bearer and vault token authorization
+* `/tests/integration/api_tests/vaults/test_vault_security.py` - Tests for `/api/vaults` access, bearer and vault token authorization
   * `test__get_non_existing_vault__404`
   * `test__get_vault__200`
   * `test__get_vault__401`
@@ -70,6 +67,10 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
   * `test__get_vaults__401`
   * `test__rename_vault_without_vault_token__401`
   * `test__delete_vault_without_vault_token__401`
+  * `test__get_another_users_vault__404`
+  * `test__delete_another_users_vault_with_stolen_vault_token__404`
+  * `test__delete_vault_with_another_users_vault_token__404`
+  * `test__rename_vault_with_mismatched_vault_token__404`
 
 ---
 
@@ -85,9 +86,9 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
 * **Vaults:**
   * Попытка управлять несуществующим vault (partly done)
   * Попытка управлять имея только bearer token (done)
-  * Попытка управлять имея только vault token (not started)
-  * Добавить тест на подмену vault_id при get_vault и get_vaults (not started)
-  * Добавить тест на подмену токена в vault actions (not started)
+  * Попытка управлять имея только vault token (partly done)
+  * Добавить тест на подмену vault_id при get_vault и get_vaults (partly done)
+  * Добавить тест на подмену токена в vault actions (partly done)
 
 ### Web Tests: *(Priority: High)*
 * `/web/register`

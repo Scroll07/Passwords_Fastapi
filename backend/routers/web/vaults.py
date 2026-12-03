@@ -8,12 +8,12 @@ from jwt.exceptions import InvalidTokenError, ExpiredSignatureError
 from backend.api_dependencies import RequstVaultDependecie
 from backend.dao.session_dao import SessionDao
 from backend.schemas.vaults import VaultData
-from backend.services.jwt_service import JWT_Service
+from backend.services.jwt_service import JWT_Service, get_jwt_service
 from backend.dao.userDao import UserDao
 from backend.schemas.jwt import JWTDecodedData
 from backend.schemas.db_schema import SessionType, UserFields
 from backend.schemas.api import MessageResponse, RenameVaultResponse, SortByVaults
-from backend.dependencies import get_db, get_jwt_service
+from backend.dependencies import get_db
 from backend.web_dependencies import verify_web_user, verify_vault_session, web__check_vault_exists
 from backend.core.logger import get_logger
 from backend.dao.vaultDao import VaultDao, VaultFields, Vaults

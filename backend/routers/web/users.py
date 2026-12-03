@@ -5,9 +5,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.dao.session_dao import SessionDao
 from backend.schemas.jwt import JWTDecodedData
-from backend.services.jwt_service import JWT_Service, create_token_and_session
+from backend.services.jwt_service import JWT_Service, create_token_and_session, get_jwt_service
 from backend.schemas.api import MessageResponse, RegisterRequestData
-from backend.dependencies import get_db, get_jwt_service
+from backend.dependencies import get_db
 from backend.schemas.base import WebChangePasswordSchema
 from backend.schemas.db_schema import UserFields, SessionType
 from backend.dao.userDao import UserDao
@@ -20,9 +20,6 @@ logger = get_logger(__name__)
 
 web_users = APIRouter()
 
-#==============================
-#            API   
-#==============================
 
 @web_users.post("/login", response_class=RedirectResponse)
 async def web_login_post(

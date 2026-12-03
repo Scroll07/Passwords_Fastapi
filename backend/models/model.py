@@ -23,8 +23,8 @@ class Users(Base):
     is_active: Mapped[bool] = mapped_column(server_default=text("True"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    backups: Mapped[list["Backups"]] = relationship(back_populates="user")
-
+    # Can add here relationship for vaults
+    
 class Roles(Base):
     __tablename__="roles"
 
@@ -42,19 +42,7 @@ class Sessions(Base):
     is_active: Mapped[bool] = mapped_column(server_default=text("True"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
         
-class Backups(Base):
-    __tablename__ = "backups"
 
-    id: Mapped[int] = mapped_column(primary_key=True, nullable=False)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    pinned: Mapped[bool] = mapped_column(server_default=text("False"))
-    name: Mapped[str] = mapped_column(nullable=False)
-    rows: Mapped[int] = mapped_column(nullable=False)
-    path: Mapped[str] = mapped_column(nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-
-    user: Mapped["Users"] = relationship(back_populates="backups")
-        
 class Vaults(Base):
     __tablename__ = "vaults"
     

@@ -3,7 +3,8 @@ import base64
 import hashlib
 from cryptography.fernet import Fernet
 
-from backend.dependencies import get_settings
+from backend.core.settings import get_settings
+
 
 def hash_password(password: str) -> str:
     password_bytes = password.encode("utf-8")

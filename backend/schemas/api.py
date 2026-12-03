@@ -85,7 +85,9 @@ class RegisterRequestData(LoginRequest):
     telegram_id: int | None = Field(default=None)
 
     @field_validator("telegram_id")
-    def validate_telegram_id(cls, value: int) -> int:
+    def validate_telegram_id(cls, value: int | None) -> int | None:
+        if value is None:
+            return value
         if not (6 < len(str(value)) < 16):
             raise ValueError("Wrong telegram id")
         return value

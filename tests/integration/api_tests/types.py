@@ -18,6 +18,10 @@ class BearerHeaderFabricProtocol(Protocol):
     async def __call__(self, username: str, password: str = ...) -> dict[str, str]:
         ...
 
+class VaultHeaderFabricProtocol(Protocol):
+    async def __call__(self, username: str, vault_id: int, password: str = ...) -> dict[str, str]:
+        ...
+
 class VaultBearerHeadersFabricProtocol(Protocol):
     async def __call__(self, username: str, vault_id: int, password: str = ...) -> dict[str, str]:
         ...
