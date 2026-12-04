@@ -25,3 +25,7 @@ class VaultHeaderFabricProtocol(Protocol):
 class VaultBearerHeadersFabricProtocol(Protocol):
     async def __call__(self, username: str, vault_id: int, password: str = ...) -> dict[str, str]:
         ...
+        
+class ExpiredVaultTokenFabricProtocol(Protocol):
+    async def __call__(self, username: str, vault_id: int) -> str:
+        ...

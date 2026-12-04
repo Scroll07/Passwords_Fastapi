@@ -49,10 +49,11 @@ class JWT_Service:
         self,
         user_id: int,
         vault_session_id: int,
-        expires: datetime,
+        expires: datetime | None,
         dek: bytes,
     ) -> VaultDecodedData:
-        expires = datetime.now(timezone.utc) + timedelta(minutes=self.vault_expire)
+        if expires is None:
+            expires = datetime.now(timezone.utc) + timedelta(minutes=self.vault_expire)
         exp_timestamp = int(expires.timestamp())
         dek_fernet = DekFernet()
         encrypted_dek_str = dek_fernet.encrypt_dek(dek=dek)

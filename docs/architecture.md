@@ -9,7 +9,7 @@ Client (Browser | CLI) -> Nginx -> FastAPI (backend; metrics middleware; "api" d
 
 **Backend:**
 - `/backend/core/` — настройки БД, путей, логов
-  - `/backend/core/settings.py` — настройка путей + класс с переменными окружения (переменные задаются через `.env` и `docker-compose.yml`)
+  - `/backend/core/settings.py` — настройка путей + класс с переменными окружения + глобальные переменные (переменные для класса задаются через `.env` и `docker-compose.yml`)
   - `/backend/core/database.py` — настройка БД, сессий (async PostgreSQL)
   - `/backend/core/logger.py` — настройка логирования
 - `/backend/dao/*.py` — Data Access Objects (классы, которые принимают сессию в качестве аргумента и с её помощью выполняют свои методы и запросы в БД)

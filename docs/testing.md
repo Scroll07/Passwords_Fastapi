@@ -65,30 +65,20 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
   * `test__get_vault__401`
   * `test__get_vaults__200`
   * `test__get_vaults__401`
-  * `test__rename_vault_without_vault_token__401`
   * `test__delete_vault_without_vault_token__401`
   * `test__get_another_users_vault__404`
-  * `test__delete_another_users_vault_with_stolen_vault_token__404`
-  * `test__delete_vault_with_another_users_vault_token__401`
-  * `test__rename_vault_with_mismatched_vault_token__404`
+  * `test__vault_action_without_vault_token__401`
+  * `test__vault_action_with_mismatched_vault_token__404`
+  * `test__vault_actions_with_stolen_vault_token__parametrize`
+  * `test__vault_actions_ok__parametrize`
+  * `test__vault_actions_missing_bearer_token__parametrize`
+  * `test__vault_actions_bearer_session_is_not_active__parametrize`
+  * `test__vault_actions_with_expired_vault_token__parametrize`
+  * `test__vault_actions_with_swapped_tokens__parametrize`
 
 ---
 
 ## Missing Tests
-
-### Unit Tests:
-* *(пусто)*
-
-### Integrational Tests:
-* *(пусто)*
-
-### Api Tests: *(Priority: Critical)*
-* **Vaults:**
-  * Попытка управлять несуществующим vault (partly done)
-  * Попытка управлять имея только bearer token (done)
-  * Попытка управлять имея только vault token (partly done)
-  * Добавить тест на подмену vault_id при get_vault и get_vaults (partly done)
-  * Добавить тест на подмену токена в vault actions (partly done)
 
 ### Web Tests: *(Priority: High)*
 * `/web/register`
@@ -98,3 +88,12 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
 * CRUD паролей внутри сейфа (`/web/vaults/{vault_id}/passwords/*`):
   * Полный цикл: unlock (получение vault_token в куку) -> add -> get -> update -> delete.
   * Попытка вызвать любой из этих роутов без разблокировки сейфа (без vault_token в куках) -> 401.
+* 
+### Api Tests: *(Priority: Medium)*
+* Functional vault and password tests
+
+### Unit Tests:
+* *(пусто)*
+
+### Integrational Tests:
+* *(пусто)*

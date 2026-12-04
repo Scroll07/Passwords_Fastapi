@@ -23,3 +23,7 @@ class Settings:
 
 def get_settings() -> Settings:
     return Settings()
+
+
+TEST_USER_PASSWORD = 'Strong_password_123'
+TEST_ENGINE_URL = "postgresql+asyncpg://test_user:test_pass@localhost:5432/test_db"
