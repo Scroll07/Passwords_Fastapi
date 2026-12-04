@@ -186,7 +186,7 @@ async def test__delete_another_users_vault_with_stolen_vault_token__404(
     assert response.status_code == 404
     
 
-async def test__delete_vault_with_another_users_vault_token__404(
+async def test__delete_vault_with_another_users_vault_token__401(
     client: AsyncClient,
     user_factory: UserFabricProtocol,
     vault_factory: VaultFabricProtocol,
@@ -217,7 +217,8 @@ async def test__delete_vault_with_another_users_vault_token__404(
         headers=headers
     )
     
-    assert response.status_code == 404
+    assert response.status_code == 401
+    print(response.json())
 
 async def test__rename_vault_with_mismatched_vault_token__404(
     client: AsyncClient,

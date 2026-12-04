@@ -69,7 +69,7 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
   * `test__delete_vault_without_vault_token__401`
   * `test__get_another_users_vault__404`
   * `test__delete_another_users_vault_with_stolen_vault_token__404`
-  * `test__delete_vault_with_another_users_vault_token__404`
+  * `test__delete_vault_with_another_users_vault_token__401`
   * `test__rename_vault_with_mismatched_vault_token__404`
 
 ---
