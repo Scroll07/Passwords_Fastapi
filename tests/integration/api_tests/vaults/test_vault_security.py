@@ -199,7 +199,7 @@ async def test__vault_action_with_mismatched_vault_token__404(
     b_header = await bearer_header_fabric(username=username)
     v_header = await vault_header_fabric(username=username, vault_id=v_2_id)
     headers = {
-        "Authorization": f'Bearer {b_header['Authorization']}',
+        "Authorization": b_header['Authorization'],
         "Vault": v_header['Vault']
     }
     url = url.format(vault_id=v_1_id)
@@ -237,7 +237,7 @@ async def test__vault_actions_with_stolen_vault_token__parametrize(
     b_header = await bearer_header_fabric(username=user_2)
     v_header = await vault_header_fabric(username=user_1, vault_id=vault_id)
     headers = {
-        "Authorization": f'Bearer {b_header['Authorization']}',
+        "Authorization": b_header['Authorization'],
         "Vault": v_header['Vault']
     }
     
@@ -273,7 +273,7 @@ async def test__vault_actions_ok__parametrize(
     b_header = await bearer_header_fabric(username=user)
     v_header = await vault_header_fabric(username=user, vault_id=vault_id)
     headers = {
-        "Authorization": f'Bearer {b_header['Authorization']}',
+        "Authorization": b_header['Authorization'],
         "Vault": v_header['Vault']
     }
     
@@ -307,7 +307,7 @@ async def test__vault_actions_missing_bearer_token__parametrize(
     # Request without bearer token
     v_header = await vault_header_fabric(username=user, vault_id=vault_id)
     headers = {
-        # "Authorization": f'Bearer {b_header['Authorization']}',
+        # "Authorization": b_header['Authorization'],
         "Vault": v_header['Vault']
     }
     
@@ -344,7 +344,7 @@ async def test__vault_actions_bearer_session_is_not_active__parametrize(
     b_header = await bearer_header_fabric(username=user)
     v_header = await vault_header_fabric(username=user, vault_id=vault_id)
     headers = {
-        "Authorization": f'Bearer {b_header['Authorization']}',
+        "Authorization": b_header['Authorization'],
         "Vault": v_header['Vault']
     }
     response = await client.post(
@@ -385,7 +385,7 @@ async def test__vault_actions_with_expired_vault_token__parametrize(
     b_header = await bearer_header_fabric(username=user)
     v_token = await expired_vault_token_fabric(username=user, vault_id=vault_id) # expired vault token
     headers = {
-        "Authorization": f'Bearer {b_header['Authorization']}',
+        "Authorization": b_header['Authorization'],
         "Vault": v_token
     }
         
@@ -421,8 +421,8 @@ async def test__vault_actions_with_swapped_tokens__parametrize(
     b_header = await bearer_header_fabric(username=user)
     v_header = await vault_header_fabric(username=user, vault_id=vault_id)
     headers = {
-        "Authorization": v_header['Vault'],             # changed place of tokens
-        "Vault": f'Bearer {f'Bearer {b_header['Authorization']}'}'  # changed place of tokens
+        "Authorization": v_header['Vault'], # changed place of tokens
+        "Vault": b_header['Authorization']  # changed place of tokens
     }   
     url = url.format(vault_id=vault_id)
     response = await client.post(
