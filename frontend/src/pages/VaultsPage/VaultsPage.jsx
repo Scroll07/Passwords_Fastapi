@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useNotification } from '../../hooks/useNotification.js'
 
-import './DashboardPage.css'
+import './VaultPage.css'
 
 
 function VaultsPage() {
@@ -213,6 +213,17 @@ return (
           </div>
         </div>
       )}
+
+      {no_pinned.length === 0 && pinned.length === 0 && (
+        <div className="vault-empty-state">
+            <h3>You have no vaults yet</h3>
+            <p></p>
+            <NavLink to="/vaults/create" className="dashboard-create-vault">
+                Create first vault
+            </NavLink>
+        </div>
+      )}
+
 
       {no_pinned.length > 0 && (
         <div className="dashboard-block">

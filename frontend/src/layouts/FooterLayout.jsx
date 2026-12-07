@@ -28,7 +28,7 @@ function FooterLayout() {
                                 <a href="https://github.com/Scroll07/Passwords_Fastapi" target="_blank" rel="noopener noreferrer">
                                     <img src={GitHub} alt="Git Hub" />
                                 </a>
-                                <a href="mailto:vovanikolaev140707@gmai.com" target="_blank" rel="noopener noreferrer">
+                                <a href="mailto:vovanikolaev140707@gmail.com" target="_blank" rel="noopener noreferrer">
                                     <img src={Gmail} alt="Gmail" />
                                 </a>
                             </div>

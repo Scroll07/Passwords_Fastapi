@@ -10,9 +10,7 @@ import DocsPage from './pages/DocsPage/Docs'
 import FaqPage from './pages/FAQPage/FAQ'
 import LoginPage from './pages/LoginPage/LoginPage'
 import RegisterPage from './pages/RegisterPage/RegisterPage'
-import DashboardPage from './pages/DashboardPage/DashboardPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage/ForgotPasswordPage'
-import BackupPage from './pages/BackupPage/BackupPage'
 import VaultsPage from './pages/VaultsPage/VaultsPage'
 import VaultPage from './pages/VaultPage/VaultPage'
 import CreateVaultPage from './pages/CreateVaultPage/CreateVaultPage'
@@ -38,12 +36,10 @@ function App() {
             <Route path='/faq' element={<FaqPage />} />
             <Route path='/login' element={<LoginPage />} />
             <Route path='/register' element={<RegisterPage />} />
-            <Route path='/dashboard' element={<DashboardPage />} />
             <Route path='/forgot-password' element={<ForgotPasswordPage />} />
-            <Route path='/backups/:backup_id' element={<BackupPage />} />
             <Route path='/vaults' element={<VaultsPage />} />
-            <Route path='/vaults/:vault_id' element={<VaultPage />} />
             <Route path='/vaults/create' element={<CreateVaultPage />} />
+            <Route path='/vaults/:vault_id' element={<VaultPage />} />
             <Route path='/vaults/:vault_id/settings' element={<VaultSettingsPage />} />
             <Route path='/vaults/:vault_id/entries/new' element={<CreatePasswordPage />} />
             <Route path='/vaults/:vault_id/entries/:service' element={<PasswordPage />} />

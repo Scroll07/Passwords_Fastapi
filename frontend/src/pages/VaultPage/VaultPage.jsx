@@ -43,17 +43,12 @@ function VaultPage() {
             )
             const contentType = response.headers.get("content-type")
             if (response.ok) {
-                const response_data = await response.json()
-                let access = response_data['access']
-                if (access) {
-                    showMessage( response_data['detail'])
-                SetAccess(access)
-                }
-                    
+                SetAccess(true)
             } else if (contentType && contentType.includes('application/json')){
                 const response_data = await response.json()
                 const response_error = response_data['detail'] || "No detail from server"
-                showError(response_error)
+                console.log(response_error)
+                // showError(response_error)
                 return
             } else {
                 const text = await response.text()
@@ -66,7 +61,7 @@ function VaultPage() {
         }
 
         get_vault_status()
-    }, [access])
+    }, [])
 
     useEffect(() => {
         async function get_vault_data() {
@@ -248,11 +243,8 @@ function VaultPage() {
                         <p>Saved credentials and secure notes.</p>
                         </div>
 
-                        <NavLink
-                        to={`/vaults/${vault_id}/entries/new`}
-                        className="vault-add-entry-button"
-                        >
-                        Add entry
+                        <NavLink to={`/vaults/${vault_id}/entries/new`} className="vault-add-entry-button">
+                            Add entry
                         </NavLink>
                     </div>
 
@@ -306,7 +298,7 @@ function VaultPage() {
                         <p>Create your first password entry in this vault.</p>
 
                         <NavLink
-                            to={`/vaults/${vault.id}/passwords/new`}
+                            to={`/vaults/${vault_id}/entries/new`}
                             className="vault-add-entry-button"
                         >
                             Add first entry

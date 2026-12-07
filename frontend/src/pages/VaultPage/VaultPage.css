@@ -139,7 +139,7 @@
 
 .vaults-page-actions {
   width: 1200px;
-  left: -230px;
+  left: -205px;
   position: relative;
   display: flex;
   align-items: center;
@@ -186,7 +186,7 @@
 ========================= */
 
 .vault-section {
-  padding: 88px 0 120px;
+  padding: 88px 0 120px 65px;
 }
 
 .vault-section .container {

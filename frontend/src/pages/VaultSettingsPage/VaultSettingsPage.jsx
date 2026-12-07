@@ -66,8 +66,8 @@ function VaultSettingsPage() {
             )
             const contentType = response.headers.get("content-type")
             if (response.ok) {
-                // SetLoading(false)
-                return true
+                await get_vault_data()
+                SetLoading(false)
             } else if (contentType && contentType.includes('application/json')){
                 const response_data = await response.json()
                 const response_error = response_data['detail'] || "No detail from server"
@@ -84,14 +84,7 @@ function VaultSettingsPage() {
                 return
             }
         }
-    
-        const access = check_user_access()
-        if (access) {
-            get_vault_data()
-            SetLoading(false)
-        } else {
-            return
-        }
+        check_user_access()
     }, [])
 
     async function change_pin(e) {
@@ -128,7 +121,7 @@ function VaultSettingsPage() {
         }
     }
         
-    async function rename_backup(e) {
+    async function rename_vault(e) {
         e.preventDefault()
 
         const url = `/web/vaults/${vault_id}/rename`
@@ -164,8 +157,7 @@ function VaultSettingsPage() {
         
     }
 
-
-    async function delete_backup(e) {
+    async function delete_vault(e) {
         e.preventDefault()
 
         const confirmed = window.confirm("Delete this vault permanently? All entries will be removed and cannot be restored.")
@@ -173,11 +165,11 @@ function VaultSettingsPage() {
             return
         }
 
-        const url = `/web/vaults/${vault_id}`
+        const url = `/web/vaults/${vault_id}/delete`
         const response = await fetch(
                 url,
                 {
-                    method: "DELETE",
+                    method: "POST",
                     headers: {
                         "Content-Type": "application/json"
                     }
@@ -243,7 +235,7 @@ function VaultSettingsPage() {
 
                 <div className="vault-settings-card">
                     <h2>Rename vault</h2>
-                    <form className="vault-settings-form" onSubmit={rename_backup}>
+                    <form className="vault-settings-form" onSubmit={rename_vault}>
                         <div className="form-group">
                             <input
                                 type="text"
@@ -258,12 +250,24 @@ function VaultSettingsPage() {
                     </form>
                 </div>
 
+                <div className="vault-settings-card">
+                    <h2>Download vault</h2>
+                    <p className="vault-settings-card-desc">
+                        Download encrypted vault file
+                    </p>
+                    <form action={`/web/vaults/${vault_id}/download`} method='POST' className="vault-settings-form">
+                        <button type="submit" className="vault-settings-btn vault-settings-btn--secondary"> 
+                            Download
+                        </button>
+                    </form>
+                </div>
+
                 <div className="vault-settings-card vault-settings-card--danger">
                     <h2>Delete vault</h2>
                     <p className="vault-settings-card-desc">
                         Deleting a vault permanently removes its entries and cannot be undone.
                     </p>
-                    <form onSubmit={delete_backup}>
+                    <form onSubmit={delete_vault}>
                         <button type="submit" className="vault-settings-btn vault-settings-btn--danger">
                             Delete vault
                         </button>

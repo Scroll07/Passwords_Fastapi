@@ -48,6 +48,27 @@ Interactive Swagger UI: `https://localhost/api/docs`
 
 ## Web API (`/web`)
 
+### Frontend Pages (SPA Routes)
+
+| Method | Path | Auth | Description | Key Status Codes |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/` | None | Render home page (`HomePage`) | `200` |
+| `GET` | `/product` | None | Render product overview page (`ProductPage`) | `200` |
+| `GET` | `/how_it_works` | None | Render "How It Works" page (`HowItWorksPage`) | `200` |
+| `GET` | `/pricing` | None | Render pricing page (`PricingPage`) | `200` |
+| `GET` | `/security` | None | Render security architecture page (`SecurityPage`) | `200` |
+| `GET` | `/docs` | None | Render documentation page (`DocsPage`) | `200` |
+| `GET` | `/faq` | None | Render FAQ page (`FaqPage`) | `200` |
+| `GET` | `/login` | None | Render login page (`LoginPage`) | `200` |
+| `GET` | `/register` | None | Render registration page (`RegisterPage`) | `200` |
+| `GET` | `/forgot-password` | None | Render password recovery page (`ForgotPasswordPage`) | `200` |
+| `GET` | `/vaults` | Bearer (cookie) | Render user vaults dashboard (`VaultsPage`) | `200` |
+| `GET` | `/vaults/create` | Bearer (cookie) | Render create vault page (`CreateVaultPage`) | `200` |
+| `GET` | `/vaults/:vault_id` | Bearer (cookie) | Render vault unlock form or entries table (`VaultPage`) | `200` |
+| `GET` | `/vaults/:vault_id/settings` | Bearer + Vault (cookie) | Render vault settings page (`VaultSettingsPage`) | `200` |
+| `GET` | `/vaults/:vault_id/entries/new` | Bearer + Vault (cookie) | Render new password entry form (`CreatePasswordPage`) | `200` |
+| `GET` | `/vaults/:vault_id/entries/:service` | Bearer + Vault (cookie) | Render password entry view and edit page (`PasswordPage`) | `200` |
+
 ### Users & Sessions
 | Method | Path | Auth | Description | Key Status Codes |
 | :--- | :--- | :--- | :--- | :--- |
@@ -68,7 +89,7 @@ Interactive Swagger UI: `https://localhost/api/docs`
 | `POST` | `/web/vaults/{vault_id}/status` | Bearer + Vault (cookies) | Check if `vault_token` cookie session is active | `400`, `401` |
 | `GET` | `/web/vaults/{vault_id}/info` | Bearer + Vault (cookies) | Get metadata of an unlocked vault | `401`, `404` |
 | `POST` | `/web/vaults/{vault_id}/change-pin` | Bearer + Vault (cookies) | Toggle vault `pinned` flag | `401`, `404` |
-| `POST` | `/web/vaults/{vault_id}/download` | Bearer + Vault (cookies) | Download vault file *(work in progress)* | `401`, `404` |
+| `POST` | `/web/vaults/{vault_id}/download` | Bearer + Vault (cookies) | Download vault file | `401`, `404` |
 
 ### Passwords (inside unlocked vault)
 | Method | Path | Auth | Description | Key Status Codes |

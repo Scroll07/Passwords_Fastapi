@@ -7,6 +7,15 @@ Client (Browser | CLI) -> Nginx -> FastAPI (backend; metrics middleware; "api" d
 -> PostgreSQL
 ```
 
+**Frontend:**
+- `/frontend/src/assets/` — статические ресурсы (изображения, иконки, логотипы)
+- `/frontend/src/hooks/` — переиспользуемые React-хуки
+- `/frontend/src/layouts/` — общие каркасы страниц (`BaseLayout.jsx`, `HeaderLayout.jsx`, `FooterLayout.jsx`)
+- `/frontend/src/pages/` — страницы
+- `/frontend/src/utils/` — вспомогательные утилиты и валидаторы
+- `/frontend/src/App.jsx` — корневой компонент и маршрутизация (`react-router-dom`)
+- `/frontend/src/main.jsx` — точка входа React-приложения
+
 **Backend:**
 - `/backend/core/` — настройки БД, путей, логов
   - `/backend/core/settings.py` — настройка путей + класс с переменными окружения + глобальные переменные (переменные для класса задаются через `.env` и `docker-compose.yml`)

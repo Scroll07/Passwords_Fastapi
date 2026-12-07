@@ -12,7 +12,7 @@ function PasswordPage() {
     const [username, setUsername] = useState('')
     const [password, setPassword] = useState('')
     const [note, setNote] = useState('')
-    const [isLoading, setLoading] = useState(true)
+    // const [isLoading, setLoading] = useState(true)
     const [showPassword, setShowPassword] = useState(false)
     const [canEditEntrie, setCanEditEntrie] = useState(false)
     const [
@@ -43,7 +43,7 @@ function PasswordPage() {
         
         if (response.ok) {
             const response_data = await response.json()
-            const entrie = response_data['passwords'][0]
+            const entrie = response_data['passwords']
             SetEntrie(entrie)
             setUsername(entrie['username'])
             setPassword(entrie['password'])
@@ -77,13 +77,13 @@ function PasswordPage() {
             )
             const contentType = response.headers.get("content-type")
             if (response.ok) {
-                // SetLoading(false)
-                return true
+                await get_password_data()
             } else if (contentType && contentType.includes('application/json')){
                 const response_data = await response.json()
                 const response_error = response_data['detail'] || "No detail from server"
                 console.log(response_error)
-                document.location.href = '/vaults'
+                document.location.href = `/vaults/${vault_id}`
+                // document.location.href = '/vaults'
                 return
             } else {
                 const text = await response.text()
@@ -96,13 +96,7 @@ function PasswordPage() {
             }
         }
     
-        const access = check_user_access()
-        
-        if (access) {
-            get_password_data()
-        } else {
-            return
-        }
+        check_user_access()
     }, [])
 
     async function update_password(e) {

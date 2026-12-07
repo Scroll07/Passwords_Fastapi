@@ -214,10 +214,8 @@ async def web__check_vault_exists(
     vault_dao = VaultDao(session=db)
     vault = await vault_dao.get_vault_by_field(field=VaultFields.ID, value=vault_id, user_id=user_id)
     if not vault:
-        logger.debug("Vault is None")
         raise HTTPException(404, "Wrong vault data")
     if vault_id != vault.id:
-        logger.debug("Wrong vault id")
         raise HTTPException(401, "Wrong vault data")
     
         

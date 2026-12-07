@@ -1,9 +1,11 @@
-from fastapi import APIRouter, Body, Request, Depends, HTTPException, Query
+import datetime
+from fastapi import APIRouter, Body, Request, Depends, HTTPException, Query, Response
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 from cryptography.fernet import InvalidToken
 from jwt.exceptions import InvalidTokenError, ExpiredSignatureError
+from urllib.parse import quote
 
 from backend.api_dependencies import RequstVaultDependecie
 from backend.dao.session_dao import SessionDao
@@ -96,7 +98,7 @@ async def create_vault__router(
         raise HTTPException(500, 'Internal server error')
 
 
-@web_vaults.delete('/vaults/{vault_id}')
+@web_vaults.post('/vaults/{vault_id}/delete')
 async def delete_vault__router(
     vault_id: int,
     token_data: JWTDecodedData = Depends(verify_web_user),
@@ -402,8 +404,20 @@ async def download_vault__router(
     logger.info("Download vault; user_id=%s vault_id=%s", user_id, vault_id)
 
     try:
-        # Написать download router когда переделаю CLI, потому что непонятно какую структуру файла собирать
-        ...
+        vault_dao = VaultDao(session=db)
+        encrypted_vault_data = await vault_dao.get_encrypted_vault_data(user_id=user_id, vault_id=vault.id)
+        if encrypted_vault_data is None:
+            raise HTTPException(404, detail="You have no vault with such id")
+        
+        content = encrypted_vault_data.model_dump_json(indent=4)
+        date = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S") 
+        filename = quote(f"{encrypted_vault_data.name}_{date}.json")
+            
+        return Response(
+            content=content,
+            media_type='application/json',
+            headers={"Content-Disposition": f"attachment; filename*=UTF-8''{filename}"}
+        )
 
     except HTTPException:
         raise
