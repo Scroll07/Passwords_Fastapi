@@ -83,7 +83,7 @@ class PasswordTool:
         
         
         if not data:
-            raise ValueError("No entries were found")
+            return []
 
         if get_all:
             passwords = sorted([p for p in data.passwords], key=lambda x: x.service)
@@ -117,7 +117,7 @@ class PasswordTool:
                     break
         
         if not is_deleted:
-            raise ValueError("Wrong service")
+            raise ValueError(f"No service was found with label: '{service}'")
         
         await self._save_passwords(passwords=passwords)
         

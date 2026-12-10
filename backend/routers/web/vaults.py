@@ -145,6 +145,7 @@ async def rename_vault__router(
 
     try:
         vault.name = new_name.strip()
+        vault.version += 1
         await db.commit()
 
         logger.info("Vault renamed; vault_id=%s", vault_id)

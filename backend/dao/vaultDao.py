@@ -47,11 +47,19 @@ class VaultDao:
     
     async def delete_vault(self, user_id: int, vault_id: int) -> Vaults | None:
         vault_to_delete = await self.get_vault_by_field(field=VaultFields.ID, value=vault_id, user_id=user_id)
-        if not vault_to_delete:
-            return None
+        if vault_to_delete is None:
+                return None
         await self.session.delete(vault_to_delete)
         await self.session.commit()
         return vault_to_delete
+    
+    # no commit
+    async def increment_vault_version(self, user_id: int, vault_id: int) -> Vaults | None:
+        vault_to_increment = await self.get_vault_by_field(field=VaultFields.ID, value=vault_id, user_id=user_id)
+        if vault_to_increment is None:
+            return None
+        vault_to_increment.version += 1
+        return vault_to_increment
     
     async def get_user_vaults(self, user_id: int) -> Sequence[Vaults]:
         query = select(Vaults).where(Vaults.user_id == user_id)
