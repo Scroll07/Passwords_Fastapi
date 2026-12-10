@@ -21,9 +21,18 @@ class Settings:
     ADMIN_PASSWORD: str | None = os.getenv("ADMIN_PASSWORD")
     
 
+class TestVariables:
+    TEST_USERNAME: str = "TestUser"
+    TEST_USER_PASSWORD: str = 'Strong_password_123'
+    TEST_TELEGRAM_ID: int = 1910592094
+    TEST_ENGINE_URL: str = "postgresql+asyncpg://test_user:test_pass@localhost:5432/test_db"
+    TEST_SECRET_KEY = "wjeQv9BfnQYKPSB-gjvmfujfh3jri3j0"
+    
+
+
+
 def get_settings() -> Settings:
     return Settings()
 
-
-TEST_USER_PASSWORD = 'Strong_password_123'
-TEST_ENGINE_URL = "postgresql+asyncpg://test_user:test_pass@localhost:5432/test_db"
+def get_test_variables() -> TestVariables:
+    return TestVariables()

@@ -8,9 +8,15 @@ from backend.services.jwt_service import JWT_Service, create_token_and_session, 
 from backend.dao.role_dao import RoleDAO
 from backend.schemas.jwt import JWTDecodedData
 from backend.schemas.db_schema import UserFields, UserRoles, CreateUserInDb, SessionType
-from backend.schemas.api import LoginRequest, LoginResponse, MessageResponse, RefreshResponse, RegisterRequestData
+from backend.schemas.api import (
+    LoginRequest, 
+    LoginResponse, 
+    MessageResponse, 
+    RefreshResponse, 
+    RegisterRequestData,
+    ChangePasswordSchema
+)
 from backend.dependencies import get_db
-from backend.schemas.base import ChangePasswordSchema
 from backend.dao.userDao import UserDao
 from backend.services.secrets import hash_password, verify_password
 from backend.core.logger import get_logger
@@ -168,7 +174,7 @@ async def refresh_get(
         raise HTTPException(500, "Internal server error")
     
 
-@api_users.patch("/change-password")
+@api_users.post("/change-password")
 async def api_change_password(
     data: ChangePasswordSchema = Depends(validate_change_passwords), 
     user_data: JWTDecodedData = Depends(verify_user),
@@ -176,9 +182,10 @@ async def api_change_password(
 ):
     try:
         dao = UserDao(session=db)
-        user = await dao.get_user_by_field(field=UserFields.ID, value=int(user_data.sub))
+        user_id = int(user_data.sub)
+        user = await dao.get_user_by_field(field=UserFields.ID, value=user_id)
         if user is None:
-            logger.exception(f"User with this user_id={user_data.sub} does not exist")
+            logger.exception(f"User with this user_id={user_id} does not exist")
             raise HTTPException(404, "User with this user_id does not exist")
         
         if not verify_password(password=data.current_password, password_hash=user.password_hash):

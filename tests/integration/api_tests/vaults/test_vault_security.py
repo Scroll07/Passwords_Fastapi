@@ -2,7 +2,7 @@ from httpx import AsyncClient
 import pytest
 
 from backend.schemas.vaults import VaultData
-from tests.integration.api_tests.types import (
+from tests.integration.types import (
     UserFabricProtocol, 
     VaultFabricProtocol,
     BearerFabricProtocol,

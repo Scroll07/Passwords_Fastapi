@@ -24,7 +24,7 @@ Interactive Swagger UI: `https://localhost/api/docs`
 | `POST` | `/api/login` | None | Authenticate and return `bearer_token` + `refresh_token` | `401` |
 | `POST` | `/api/logout` | Bearer | Invalidate active user sessions | `401` |
 | `GET` | `/api/refresh` | Refresh | Issue a new `bearer_token` + `refresh_token` pair | `401` |
-| `PATCH` | `/api/change-password` | Bearer | Change account password | `401`, `404` |
+| `POST` | `/api/change-password` | Bearer | Change account password | `401`, `404` |
 | `POST` | `/api/users/me/deactivate` | Bearer | Deactivate current account (`is_active = False`) | `401`, `404` |
 | `DELETE` | `/api/users/me` | Bearer | Permanently delete current user account | `401`, `404` |
 | `GET` | `/api/me` | Bearer | Get current user profile data | `401`, `404` |

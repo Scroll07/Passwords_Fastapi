@@ -1,70 +1,67 @@
+from typing import AsyncIterator
 import pytest
 import pytest_asyncio
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
-from typing import AsyncIterator
-from httpx import AsyncClient, ASGITransport
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from backend.core.settings import TEST_ENGINE_URL, TEST_USER_PASSWORD
-from main import app
-from backend.schemas.jwt import JWTDecodedData
-from backend.schemas.db_schema import UserRoles, SessionType, CreateUserInDb
+from backend.api_dependencies import verify_refresh_token, verify_user
+from backend.core.settings import get_test_variables
 from backend.dao.role_dao import RoleDAO
+from backend.dao.userDao import UserDao, UserFields
+from backend.dependencies import get_db
 from backend.models.model import Base, Users
 from backend.schemas.api import (
-    RegisterRequestData, 
-    LoginRequest, 
-    CreateVaultDataRequest
+    LoginRequest,
+    RegisterRequestData,
 )
-from tests.integration.api_tests.types import BearerHeaderFabricProtocol
-from backend.dependencies import get_db
-from backend.api_dependencies import verify_user, verify_refresh_token
-from backend.dao.userDao import UserDao
-from backend.models.model import Base
+from backend.schemas.db_schema import CreateUserInDb, SessionType, UserRoles
 from backend.schemas.jwt import JWTDecodedData
-from backend.schemas.db_schema import SessionType
+from backend.services.secrets import verify_password
+from main import app
+from tests.integration.types import BearerHeaderFabricProtocol
 
 
+T = get_test_variables()  # Test Variables
 
 
-
-
-
-test_engine = create_async_engine(url=TEST_ENGINE_URL)
+test_engine = create_async_engine(url=T.TEST_ENGINE_URL)
 test_session = async_sessionmaker(test_engine, class_=AsyncSession, expire_on_commit=False)
 
-@pytest_asyncio.fixture(scope='session', autouse=True)
+
+@pytest_asyncio.fixture(scope="session", autouse=True)
 async def prepare_db():
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
-    
+
     yield
-    
+
     await test_engine.dispose()
+
 
 @pytest_asyncio.fixture
 async def db_session() -> AsyncIterator[AsyncSession]:
     async with test_session() as session:
         await session.execute(text("TRUNCATE TABLE users, roles, sessions, vaults RESTART IDENTITY CASCADE"))
         await session.commit()
-        
+
         yield session
-        
+
     await test_engine.dispose()
-    
+
 
 @pytest_asyncio.fixture
 async def user_factory(client: AsyncClient):
-    async def _create_user(username: str, password: str = TEST_USER_PASSWORD):
+    async def _create_user(username: str, password: str = T.TEST_USER_PASSWORD):
         data = RegisterRequestData(username=username, password=password, telegram_id=None)
         response = await client.post(
             url="/api/register",
-            json=data.model_dump()
+            json=data.model_dump(),
         )
         assert response.status_code == 201
-    return _create_user
 
+    return _create_user
 
 
 @pytest.fixture
@@ -74,37 +71,37 @@ def jwt_bearer_mock_fabric():
             sub=str(user_id),
             sid=123,
             exp=123,
-            type=SessionType.BEARER
-        )      
+            type=SessionType.BEARER,
+        )
+
         def mock_verify_user():
             return token_data
 
         app.dependency_overrides[verify_user] = mock_verify_user
 
         return token_data
-    
+
     yield _jwt_bearer_mock
 
     app.dependency_overrides.clear()
-    
+
+
 @pytest_asyncio.fixture
 async def bearer_header_fabric(client: AsyncClient):
-    async def _get_bearer_header(username: str, password: str = TEST_USER_PASSWORD):
+    async def _get_bearer_header(username: str, password: str = T.TEST_USER_PASSWORD):
         data = LoginRequest(username=username, password=password)
         response = await client.post(
             url="/api/login",
-            json=data.model_dump()
+            json=data.model_dump(),
         )
         assert response.status_code == 200
-        
+
         response_data = response.json()
-        bearer_token = response_data['bearer_token']['token']
+        bearer_token = response_data["bearer_token"]["token"]
         assert bearer_token is not None
-        return {'Authorization': f"Bearer {bearer_token}"}
+        return {"Authorization": f"Bearer {bearer_token}"}
+
     return _get_bearer_header
-
-
-    
 
 
 @pytest_asyncio.fixture
@@ -112,19 +109,19 @@ async def register_test_user(client):
     data = RegisterRequestData(username="test", password="test", telegram_id=129374758)
     response = await client.post(
         url="/api/register",
-        json=data.model_dump()
+        json=data.model_dump(),
     )
     print(response.json())
     assert response.status_code == 201
     return data
+
 
 @pytest_asyncio.fixture
 async def override_db(db_session):
     async def overrides_get_db():
         return db_session
 
-    
-    app.dependency_overrides[get_db] = overrides_get_db 
+    app.dependency_overrides[get_db] = overrides_get_db
 
     yield
 
@@ -134,11 +131,10 @@ async def override_db(db_session):
 @pytest_asyncio.fixture
 async def init_db(db_session: AsyncSession):
     roles_dao = RoleDAO(session=db_session)
-        
-    roles = await roles_dao.initialize_roles()
-    
-    await db_session.commit()
 
+    roles = await roles_dao.initialize_roles()
+
+    await db_session.commit()
 
 
 @pytest_asyncio.fixture
@@ -152,11 +148,12 @@ async def client(override_db, init_db) -> AsyncIterator[AsyncClient]:
 @pytest.fixture
 def jwt_bearer_mock(test_user):
     token_data = JWTDecodedData(
-            sub=str(test_user.id),
-            sid=123,
-            exp=123,
-            type=SessionType.BEARER
-        )
+        sub=str(test_user.id),
+        sid=123,
+        exp=123,
+        type=SessionType.BEARER,
+    )
+
     def mock_verify_user():
         return token_data
 
@@ -166,14 +163,16 @@ def jwt_bearer_mock(test_user):
 
     app.dependency_overrides.clear()
 
+
 @pytest.fixture
 def jwt_refresh_mock(test_user):
     token_data = JWTDecodedData(
-            sub=str(test_user.id),
-            sid=123,
-            exp=123,
-            type=SessionType.REFRESH
-        )
+        sub=str(test_user.id),
+        sid=123,
+        exp=123,
+        type=SessionType.REFRESH,
+    )
+
     def mock_verify_user():
         return token_data
 
@@ -182,32 +181,27 @@ def jwt_refresh_mock(test_user):
     yield token_data
 
     app.dependency_overrides.clear()
-    
+
 
 @pytest_asyncio.fixture
-async def test_user(init_db, db_session: AsyncSession) -> Users:
-    role_dao = RoleDAO(session=db_session)
-    user_role = await role_dao.get_role(role_name=UserRoles.USER)
-    assert user_role is not None
-    dao = UserDao(db_session)
-    user_data = CreateUserInDb(
-        username="test",
-        password_hash="password_hash",
-        telegram_id=987654321
+async def test_user(
+    client: AsyncClient,
+    db_session: AsyncSession,
+) -> Users:
+    data = RegisterRequestData(
+        username=T.TEST_USERNAME,
+        password=T.TEST_USER_PASSWORD,
+        telegram_id=T.TEST_TELEGRAM_ID,
     )
-    new_user = await dao.create_user(
-        user_data=user_data,
-        role_id=user_role.id
-    )
-    return new_user
 
+    response = await client.post(url="/api/register", json=data.model_dump())
+    assert response.status_code == 201
 
-
-
-
-
-
-
-
-
+    dao = UserDao(session=db_session)
+    user = await dao.get_user_by_field(field=UserFields.USERNAME, value=T.TEST_USERNAME)
+    assert user is not None
+    assert user.username == T.TEST_USERNAME
+    assert user.telegram_id == T.TEST_TELEGRAM_ID
+    assert verify_password(password=T.TEST_USER_PASSWORD, password_hash=user.password_hash)
+    return user
 

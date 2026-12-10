@@ -37,9 +37,9 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
   * `test_delete_few_passwords`
 
 
+* `/tests/integration/types.py` - Protocol Schemes for tests
 
 ### Api Tests (tests using http)
-* `/tests/integration/api_tests/types.py` - Protocol Schemes for tests
 
 * `/tests/integration/api_tests/users/test_login.py` - Tests for `url/api/login`
   * `test_login__ok`
@@ -52,12 +52,16 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
   * `test_refresh_token__ok`
   * `test_refresh_token__wrong_token__returns_unauthorized`
 
-* `/tests/integration/api_tests/users/test_register_validation.py` - Parametrize tests for `/api/register` router
-  * `test_register_validation__various_fields`
 
 * `/tests/integration/api_tests/users/test_register.py` - Tests for `/api/register` router
   * `test_register__ok`
   * `test_register__duplicate__returns_conflict`
+  * `test_register__without_telegram_id__201`
+  * `test_register_validation__various_fields`
+
+* `/tests/integration/api_tests/users/test_change_password.py` - Tests for `/api/change-password` router
+  * `test_change_password__ok`
+
 
 * `/tests/integration/api_tests/vaults/test_vault_security.py` - Tests for `/api/vaults` access, bearer and vault token authorization
   * `test__get_non_existing_vault__404`
@@ -76,14 +80,20 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
   * `test__vault_actions_with_expired_vault_token__parametrize`
   * `test__vault_actions_with_swapped_tokens__parametrize`
 
+### Web Tests (tests using http)
+* `/tests/integration/web_tests/users/test_login.py` - Tests for `/web/login` router and auth cookies
+  * `test_login__ok`
+
+* `/tests/integration/web_tests/users/test_change_password.py` - Tests for `/web/change-password` router
+  * `test_change_password__ok`
+
 ---
 
 ## Missing Tests
 
 ### Web Tests: *(Priority: High)*
-* `/web/register`
-* `/web/login` (куки выдаются с httpOnly, secure, lax)
-* `/web/logout`
+* `/web/login` (куки выдаются с httpOnly, secure, lax) (DONE)
+* `/web/logout` and `/api/logout`
 * `/web/refresh` (куки выдаются с httpOnly, secure, lax)
 * CRUD паролей внутри сейфа (`/web/vaults/{vault_id}/passwords/*`):
   * Полный цикл: unlock (получение vault_token в куку) -> add -> get -> update -> delete.

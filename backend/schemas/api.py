@@ -91,6 +91,12 @@ class RegisterRequestData(LoginRequest):
         if not (6 < len(str(value)) < 16):
             raise ValueError("Wrong telegram id")
         return value
+    
+    @field_validator("password")
+    def validate_password(cls, value: str) -> str:
+        if " " in value:
+            raise ValueError("Password should be without spaces")
+        return value
 
 class CreateVaultDataRequest(BaseModel):
     name: str
@@ -118,6 +124,15 @@ class PushRequestData(BaseModel):
     encrypted_passwords: str
     version: int
     force: bool
+    
+class ChangePasswordSchema(BaseModel):
+    current_password: str
+    new_password: str
+
+class WebChangePasswordSchema(ChangePasswordSchema):
+    # current_password: str
+    # new_password: str
+    username: str
 # ===================================
 #               Responses
 # ===================================

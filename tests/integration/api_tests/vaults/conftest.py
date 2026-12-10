@@ -1,10 +1,9 @@
 from datetime import timedelta, datetime, timezone
-
 import pytest_asyncio
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.core.settings import TEST_USER_PASSWORD
+from backend.core.settings import get_test_variables
 from backend.dao.session_dao import SessionDao
 from backend.dao.userDao import UserDao
 from backend.schemas.api import (
@@ -13,9 +12,10 @@ from backend.schemas.api import (
 )
 from backend.schemas.db_schema import SessionType, UserFields
 from backend.services.jwt_service import JWT_Service
-from tests.integration.api_tests.types import BearerHeaderFabricProtocol
+from tests.integration.types import BearerHeaderFabricProtocol
 
 
+T = get_test_variables() # Test Variables
 
 
 
@@ -24,7 +24,7 @@ from tests.integration.api_tests.types import BearerHeaderFabricProtocol
 
 @pytest_asyncio.fixture
 async def vault_factory(client: AsyncClient):
-    async def _login_user__and__create_vault(vault_name: str, username: str, password: str = TEST_USER_PASSWORD):
+    async def _login_user__and__create_vault(vault_name: str, username: str, password: str = T.TEST_USER_PASSWORD):
         data = LoginRequest(username=username, password=password)
         response = await client.post(
             url="/api/login",
@@ -57,7 +57,7 @@ async def vault_factory(client: AsyncClient):
 
 @pytest_asyncio.fixture
 async def vault_header_fabric(client: AsyncClient, bearer_header_fabric: BearerHeaderFabricProtocol):
-    async def _get_vault_header(username: str, vault_id: int, password: str = TEST_USER_PASSWORD):
+    async def _get_vault_header(username: str, vault_id: int, password: str = T.TEST_USER_PASSWORD):
         header = await bearer_header_fabric(username=username, password=password)
         response = await client.post(
             url=f"/api/vaults/{vault_id}/unlock",
@@ -77,7 +77,7 @@ async def vault_header_fabric(client: AsyncClient, bearer_header_fabric: BearerH
 
 @pytest_asyncio.fixture
 async def vault_bearer_headers_fabric(client: AsyncClient, bearer_header_fabric: BearerHeaderFabricProtocol):
-    async def _get_vault_bearer_headers(username: str, vault_id: int, password: str = TEST_USER_PASSWORD):
+    async def _get_vault_bearer_headers(username: str, vault_id: int, password: str = T.TEST_USER_PASSWORD):
         headers = await bearer_header_fabric(username=username, password=password)
         response = await client.post(
             url=f"/api/vaults/{vault_id}/unlock",
