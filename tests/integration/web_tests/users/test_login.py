@@ -6,7 +6,6 @@ from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone
 
 from backend.schemas.api import LoginRequest
-from backend.services.secrets import verify_password
 from backend.core.settings import get_test_variables
 from backend.dao.userDao import Users, UserDao, UserFields
 from backend.dao.session_dao import SessionDao
@@ -65,5 +64,5 @@ async def test_login__ok(
     assert bearer_session is not None
     refresh_session = await session_dao.get_session(session_id=decoded_refresh.sid)
     assert refresh_session is not None
-    assert bearer_session.user_id == refresh_session.user_id == user.id
+    assert bearer_session.user_id == refresh_session.user_id == user.id == int(decoded_bearer.sub) == int(decoded_refresh.sub)
     

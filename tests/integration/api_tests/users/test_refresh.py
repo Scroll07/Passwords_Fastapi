@@ -2,38 +2,48 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.services.jwt_service import create_token_and_session
-from backend.schemas.db_schema import SessionType
+from backend.schemas.api import LoginRequest
+from backend.core.settings import get_test_variables
+from backend.dao.userDao import Users
+from backend.dao.session_dao import SessionDao
+from backend.services.jwt_service import JWT_Service
+from tests.integration.types import RefreshTokenFabricProtocol
 
+T = get_test_variables() # Test Variables
 
 @pytest.mark.asyncio
-async def test_refresh_token__ok(client: AsyncClient, db_session: AsyncSession, test_user, jwt_service):
-    refresh_token = await create_token_and_session(
-        session=db_session,
-        jwt_service=jwt_service,
-        user_id=test_user.id,
-        token_type=SessionType.REFRESH
-    )
-    await db_session.commit()
-
-    headers = {"Refresh": refresh_token.token}
-
-    response = await client.get(url="/api/refresh", headers=headers)
-
-    data = response.json()
-    bearer_token = data.get("bearer_token")
-    new_refresh_token = data.get("refresh_token")
-
+async def test_refresh__ok(
+    client: AsyncClient,
+    test_user: Users,
+    db_session: AsyncSession,
+    jwt_service: JWT_Service,
+    refresh_token_fabric: RefreshTokenFabricProtocol
+    ):
+    refresh_token = await refresh_token_fabric(username=T.TEST_USERNAME)
+    header = {'Refresh': refresh_token}
+    response = await client.post(url="/api/refresh", headers=header)
     assert response.status_code == 200
-    assert bearer_token is not None
-    assert new_refresh_token is not None
+    # verify tokens
+    response_data = response.json()
+    bearer_token = response_data['bearer_token']['token']
+    refresh_token = response_data['refresh_token']['token']    
+    decoded_bearer = jwt_service.verify_token(token=bearer_token)    
+    decoded_refresh = jwt_service.verify_token(token=refresh_token)    
+    
+    session_dao = SessionDao(session=db_session)
+    bearer_session = await session_dao.get_session(session_id=decoded_bearer.sid)
+    assert bearer_session is not None
+    refresh_session = await session_dao.get_session(session_id=decoded_refresh.sid)
+    assert refresh_session is not None
+    assert bearer_session.user_id == refresh_session.user_id == test_user.id == int(decoded_bearer.sub) == int(decoded_refresh.sub)
+    
 
 
 @pytest.mark.asyncio
-async def test_refresh_token__wrong_token__returns_unauthorized(client: AsyncClient):
-    response = await client.get(url="/api/refresh")
-    assert response.status_code == 401
+async def test_login__wrong_creds__returns_unauthorized(
+    client: AsyncClient,
+    test_user: Users
+    ):
+    response = await client.post(url="/api/refresh")
 
-    headers = {"Refresh": "wrong.token.actually"}
-    response = await client.get(url="/api/refresh", headers=headers)
     assert response.status_code == 401

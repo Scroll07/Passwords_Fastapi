@@ -5,7 +5,6 @@ from backend.schemas.vaults import VaultData
 from tests.integration.types import (
     UserFabricProtocol, 
     VaultFabricProtocol,
-    BearerFabricProtocol,
     BearerHeaderFabricProtocol,
     VaultHeaderFabricProtocol,
     VaultBearerHeadersFabricProtocol,

@@ -10,10 +10,14 @@ class VaultFabricProtocol(Protocol):
     async def __call__(self, vault_name: str, username: str, password: str = ...) -> int:
         ...
         
-class BearerFabricProtocol(Protocol):
-    async def __call__(self, user_id: int) -> JWTDecodedData:
+class BearerTokenFabricProtocol(Protocol):
+    async def __call__(self, username: str, password: str = ...) -> str:
         ...
-        
+
+class RefreshTokenFabricProtocol(Protocol):
+    async def __call__(self, username: str, password: str = ...) -> str:
+        ...
+
 class BearerHeaderFabricProtocol(Protocol):
     async def __call__(self, username: str, password: str = ...) -> dict[str, str]:
         ...

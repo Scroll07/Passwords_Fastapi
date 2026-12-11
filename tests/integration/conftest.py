@@ -87,6 +87,23 @@ def jwt_bearer_mock_fabric():
 
 
 @pytest_asyncio.fixture
+async def bearer_token_fabric(client: AsyncClient):
+    async def _get_bearer_token(username: str, password: str = T.TEST_USER_PASSWORD):
+        data = LoginRequest(username=username, password=password)
+        response = await client.post(
+            url="/api/login",
+            json=data.model_dump(),
+        )
+        assert response.status_code == 200
+
+        response_data = response.json()
+        bearer_token = response_data["bearer_token"]["token"]
+        assert bearer_token is not None
+        return bearer_token
+
+    return _get_bearer_token
+
+@pytest_asyncio.fixture
 async def bearer_header_fabric(client: AsyncClient):
     async def _get_bearer_header(username: str, password: str = T.TEST_USER_PASSWORD):
         data = LoginRequest(username=username, password=password)
@@ -103,18 +120,22 @@ async def bearer_header_fabric(client: AsyncClient):
 
     return _get_bearer_header
 
-
 @pytest_asyncio.fixture
-async def register_test_user(client):
-    data = RegisterRequestData(username="test", password="test", telegram_id=129374758)
-    response = await client.post(
-        url="/api/register",
-        json=data.model_dump(),
-    )
-    print(response.json())
-    assert response.status_code == 201
-    return data
+async def refresh_token_fabric(client: AsyncClient):
+    async def _get_refresh_token(username: str, password: str = T.TEST_USER_PASSWORD):
+        data = LoginRequest(username=username, password=password)
+        response = await client.post(
+            url="/api/login",
+            json=data.model_dump(),
+        )
+        assert response.status_code == 200
 
+        response_data = response.json()
+        refresh_token = response_data["refresh_token"]["token"]
+        assert refresh_token is not None
+        return refresh_token
+
+    return _get_refresh_token
 
 @pytest_asyncio.fixture
 async def override_db(db_session):

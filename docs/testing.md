@@ -40,6 +40,9 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
 * `/tests/integration/types.py` - Protocol Schemes for tests
 
 ### Api Tests (tests using http)
+* `/tests/integration/api_tests/users/test_deactivate_user.py` - Tests for `url/api/users/me/deactivate`
+  * `test_deactivate_user__ok`
+  * `test_deactivate_user__parametrize`
 
 * `/tests/integration/api_tests/users/test_login.py` - Tests for `url/api/login`
   * `test_login__ok`
@@ -84,8 +87,15 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
 * `/tests/integration/web_tests/users/test_login.py` - Tests for `/web/login` router and auth cookies
   * `test_login__ok`
 
+* `/tests/integration/web_tests/users/test_logout.py` - Tests for `/web/logout` router, cookie clearing and session deactivation
+  * `test_logout__ok`
+
+* `/tests/integration/web_tests/users/test_refresh.py` - Tests for `/web/refresh` router and auth cookie rotation
+  * `test_refresh__ok`
+
 * `/tests/integration/web_tests/users/test_change_password.py` - Tests for `/web/change-password` router
   * `test_change_password__ok`
+
 
 ---
 

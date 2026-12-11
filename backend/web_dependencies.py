@@ -147,7 +147,7 @@ async def verify_web_refresh_token(
         if user is None:
             raise HTTPException(401, "Wrong user data")
         if not user.is_active:
-            raise HTTPException(401, "This accaunt is not active")
+            raise HTTPException(401, "This account is not active")
         
         dao = SessionDao(session=db)
         session = await dao.get_session(session_id=token_data.sid)

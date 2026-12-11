@@ -140,7 +140,7 @@ async def logout(
         "detail": "Logout successful",
     }    
 
-@api_users.get("/refresh")
+@api_users.post("/refresh")
 async def refresh_get(
     data: JWTDecodedData = Depends(verify_refresh_token),
     db: AsyncSession = Depends(get_db),
@@ -241,7 +241,7 @@ async def api_unactive_user(
         raise HTTPException(500, "Internal server error")
     
 
-@api_users.delete("/users/me")
+@api_users.post("/users/me/delete")
 async def api_delete_user(
     user_data: JWTDecodedData = Depends(verify_user),
     db: AsyncSession = Depends(get_db),

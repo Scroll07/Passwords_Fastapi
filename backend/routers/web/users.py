@@ -95,7 +95,7 @@ async def web_logout(
 
     return response
 
-@web_users.get("/refresh")
+@web_users.post("/refresh")
 async def web_refresh_get(
     token_data: JWTDecodedData = Depends(verify_web_refresh_token),
     db=Depends(get_db),

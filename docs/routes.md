@@ -23,10 +23,10 @@ Interactive Swagger UI: `https://localhost/api/docs`
 | `POST` | `/api/register` | None | Register a new user account | `201`, `409` |
 | `POST` | `/api/login` | None | Authenticate and return `bearer_token` + `refresh_token` | `401` |
 | `POST` | `/api/logout` | Bearer | Invalidate active user sessions | `401` |
-| `GET` | `/api/refresh` | Refresh | Issue a new `bearer_token` + `refresh_token` pair | `401` |
+| `POST` | `/api/refresh` | Refresh | Issue a new `bearer_token` + `refresh_token` pair | `401` |
 | `POST` | `/api/change-password` | Bearer | Change account password | `401`, `404` |
 | `POST` | `/api/users/me/deactivate` | Bearer | Deactivate current account (`is_active = False`) | `401`, `404` |
-| `DELETE` | `/api/users/me` | Bearer | Permanently delete current user account | `401`, `404` |
+| `POST` | `/api/users/me/delete` | Bearer | Permanently delete current user account | `401`, `404` |
 | `GET` | `/api/me` | Bearer | Get current user profile data | `401`, `404` |
 
 ### Vaults & Sync
@@ -74,7 +74,7 @@ Interactive Swagger UI: `https://localhost/api/docs`
 | :--- | :--- | :--- | :--- | :--- |
 | `POST` | `/web/login` | None | Authenticate and set `bearer_token` + `refresh_token` cookies | `401` |
 | `POST` | `/web/logout` | Bearer (cookie) | Deactivate sessions, clear cookies, redirect `303` to `/login` | `303`, `401` |
-| `GET` | `/web/refresh` | Refresh (cookie) | Rotate `bearer_token` + `refresh_token` cookies | `401` |
+| `POST` | `/web/refresh` | Refresh (cookie) | Rotate `bearer_token` + `refresh_token` cookies | `401` |
 | `POST` | `/web/change-password` | None (body) | Verify current password and update account password | `401`, `404` |
 | `GET` | `/web/me` | Bearer (cookie) | Get current user profile data | `401`, `404` |
 
