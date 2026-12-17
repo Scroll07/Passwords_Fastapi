@@ -123,7 +123,7 @@ class PasswordTool:
         
     async def edit_command(
         self,
-        serivce: str,
+        service: str,
         username: str | None = None,
         password: str | None = None,
         note: str | None = None
@@ -133,7 +133,7 @@ class PasswordTool:
         #Finding password to edit
         pas_to_change = None
         for pas in passwords.passwords:
-            if pas.service == serivce.strip():
+            if pas.service == service.strip():
                 pas_to_change = pas
                 break
         

@@ -1,56 +1,50 @@
 import base64
 import datetime
-from fastapi import APIRouter, Body, Request, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 from cryptography.fernet import InvalidToken
-from jwt.exceptions import InvalidTokenError, ExpiredSignatureError
 
 from backend.core.logger import get_logger
 from backend.api_dependencies import (
     verify_user,
     get_db,
     api__check_vault_exists,
-    verify_vault_session
+    verify_vault_session,
 )
-from backend.dao.session_dao import SessionDao
 from backend.models.model import Vaults
-from backend.schemas.api import (
-    CreateVaultDataRequest, 
-    CreateVaultResponse, 
-    DeleteVaultResponse, 
-    MessageResponse, 
-    PullRequestData, 
-    PullResponse, 
-    PullStatuses, 
-    PushResponse, 
-    PushStatuses, 
-    RenameVaultResponse, 
-    SortByVaults, 
-    UnlockVault, 
-    PushRequestData
+from backend.schemas.server_requests import (
+    CreateVaultDataRequest,
+    PullRequestData,
+    PushRequestData,
 )
-from backend.schemas.db_schema import SessionType, UserFields
+from backend.schemas.server_responses import (
+    ApiResponse,
+    CreateVaultResponse,
+    DeleteVaultResponse,
+    PullData,
+    PushData,
+    RenameVaultResponse,
+    UnlockVaultData,
+)
+from backend.schemas.db_schema import SessionType
 from backend.schemas.jwt import JWTDecodedData
-from backend.dao.userDao import UserDao
 from backend.dao.vaultDao import VaultDao, VaultFields
 from backend.password_manager.core.crypto import (
     derive_key,
     decrypt_dek,
-    decrypt_vault_passwords
+    decrypt_vault_passwords,
 )
+from backend.schemas.statuses import PullStatuses, PushStatuses, SortByVaults
 from backend.schemas.vaults import EncryptedUserVault, VaultData
 from backend.services.jwt_service import JWT_Service, create_token_and_session, get_jwt_service
-
 
 
 class RequstVaultDependecie(BaseModel):
     vault: Vaults
     dek: bytes
-    
+
     model_config = ConfigDict(arbitrary_types_allowed=True)
-
-
 
 
 logger = get_logger(__name__)
@@ -58,53 +52,50 @@ logger = get_logger(__name__)
 api_vaults = APIRouter()
 
 
-
-@api_vaults.post('/vaults/create', status_code=201)
+@api_vaults.post("/vaults/create", status_code=201, response_model=ApiResponse[CreateVaultResponse])
 async def create_vault__router(
     payload: CreateVaultDataRequest,
     token_data: JWTDecodedData = Depends(verify_user),
     db: AsyncSession = Depends(get_db),
 ):
-
     user_id = int(token_data.sub)
     vault_name = payload.name
-    
+
     logger.info("Create vault attempt; user_id=%s", user_id)
     try:
         vault_dao = VaultDao(session=db)
-        vault = await vault_dao.get_vault_by_field(field=VaultFields.NAME, value=vault_name, user_id=user_id)
+        vault = await vault_dao.get_vault_by_field(
+            field=VaultFields.NAME, value=vault_name, user_id=user_id
+        )
         if vault is not None:
-            raise HTTPException(409, "Vault with this name already exists")
-        
-        encrypted_dek_bytes = payload.encrypted_dek.encode('ascii')
+            raise HTTPException(409, detail="Vault with this name already exists")
+
+        encrypted_dek_bytes = payload.encrypted_dek.encode("ascii")
         new_vault = await vault_dao.create_vault(
             user_id=user_id,
             name=vault_name,
-            encrypted_passwords='',
+            encrypted_passwords="",
             salt=payload.salt,
-            encrypted_dek=encrypted_dek_bytes
+            encrypted_dek=encrypted_dek_bytes,
         )
 
-        return CreateVaultResponse(
+        return ApiResponse(
             ok=True,
-            detail="New vault was successfully created",
-            vault_id=new_vault.id
+            detail="Vault created successfully",
+            data=CreateVaultResponse(vault_id=new_vault.id),
         )
 
     except ValidationError as e:
         logger.warning("Vault creation validation error; user_id=%s", user_id)
-        raise HTTPException(401, e.errors()[0]["msg"])
+        raise HTTPException(422, detail=e.errors()[0]["msg"])
     except HTTPException:
         raise
     except Exception:
-        logger.exception(
-            "Unexpected error while creating vault; user_id=%s",
-            user_id,
-        )
-        raise HTTPException(500, 'Internal server error')
+        logger.exception("Unexpected error while creating vault; user_id=%s", user_id)
+        raise HTTPException(500, detail="Internal server error")
 
 
-@api_vaults.get('/vaults')
+@api_vaults.get("/vaults", response_model=ApiResponse[list[VaultData]])
 async def get_user_vaults__router(
     token_data: JWTDecodedData = Depends(verify_user),
     db: AsyncSession = Depends(get_db),
@@ -116,7 +107,7 @@ async def get_user_vaults__router(
     try:
         vaults = await dao.get_user_vaults(user_id=user_id)
 
-        vaults_data = [
+        vaults_list = [
             VaultData(
                 id=v.id,
                 name=v.name,
@@ -124,28 +115,26 @@ async def get_user_vaults__router(
                 pinned=v.pinned,
                 version=v.version,
                 created_at=v.created_at,
-                updated_at=v.updated_at
+                updated_at=v.updated_at,
             )
             for v in vaults
         ]
+        vaults_list.sort(key=lambda b: getattr(b, sort_by))
 
-        vaults_data.sort(key=lambda b: getattr(b, sort_by))
-
-        return {
-            "ok": True,
-            "vaults": vaults_data
-        }
-
-    except HTTPException as e:
-        raise e
-    except Exception:
-        logger.exception(
-            "Unexpected error while fetching user vaults; user_id=%s",
-            user_id,
+        return ApiResponse(
+            ok=True,
+            detail="Vaults retrieved successfully",
+            data=vaults_list,
         )
-        raise HTTPException(500, 'Internal server error')
-    
-@api_vaults.get('/vaults/{vault_id}')
+
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Unexpected error while fetching user vaults; user_id=%s", user_id)
+        raise HTTPException(500, detail="Internal server error")
+
+
+@api_vaults.get("/vaults/{vault_id}", response_model=ApiResponse[VaultData])
 async def get_user_vault__router(
     vault_id: int,
     token_data: JWTDecodedData = Depends(verify_user),
@@ -155,34 +144,32 @@ async def get_user_vault__router(
 
     try:
         dao = VaultDao(session=db)
-        vault = await dao.get_vault_by_field(field=VaultFields.ID, value= vault_id, user_id=user_id)
-
+        vault = await dao.get_vault_by_field(field=VaultFields.ID, value=vault_id, user_id=user_id)
         if vault is None:
-            raise HTTPException(404, detail="You do not have vault with such id")
-    
+            raise HTTPException(404, detail="Vault not found")
+
         vault_data = VaultData.model_validate(vault)
 
-        return {
-            "ok": True,
-            "vault": vault_data
-        }
+        return ApiResponse(
+            ok=True,
+            detail="Vault retrieved successfully",
+            data=vault_data,
+        )
 
     except HTTPException:
         raise
     except Exception:
-        logger.exception(
-            "Unexpected error while fetching user vault; user_id=%s",
-            user_id,
-        )
-        raise HTTPException(500, 'Internal server error')
+        logger.exception("Unexpected error while fetching user vault; user_id=%s", user_id)
+        raise HTTPException(500, detail="Internal server error")
 
-@api_vaults.post('/vaults/{vault_id}/delete')
+
+@api_vaults.post("/vaults/{vault_id}/delete", response_model=ApiResponse[DeleteVaultResponse])
 async def delete_vault__router(
     vault_id: int,
     token_data: JWTDecodedData = Depends(verify_user),
     vault: Vaults = Depends(api__check_vault_exists),
     db: AsyncSession = Depends(get_db),
-    vault_data: RequstVaultDependecie = Depends(verify_vault_session)
+    vault_data: RequstVaultDependecie = Depends(verify_vault_session),
 ):
     user_id = int(token_data.sub)
     logger.info("Delete vault attempt; user_id=%s vault_id=%s", user_id, vault_id)
@@ -191,16 +178,18 @@ async def delete_vault__router(
         vault_dao = VaultDao(session=db)
         deleted_vault = await vault_dao.delete_vault(user_id=user_id, vault_id=vault_id)
         if not deleted_vault:
-            logger.warning("Wrong vault data on delete; user_id=%s vault_id=%s", user_id, vault_id)
-            raise HTTPException(401, "Wrong vault data")
+            logger.warning("Vault not found on delete; user_id=%s vault_id=%s", user_id, vault_id)
+            raise HTTPException(404, detail="Vault not found")
 
         logger.info("Vault deleted; user_id=%s vault_id=%s", user_id, vault_id)
-        
-        return DeleteVaultResponse(
+
+        return ApiResponse(
             ok=True,
-            detail="Vault was successfully deleted",
-            vault_id=vault.id,
-            vault_name=vault.name
+            detail="Vault deleted successfully",
+            data=DeleteVaultResponse(
+                vault_id=vault.id,
+                vault_name=vault.name,
+            ),
         )
 
     except HTTPException:
@@ -211,16 +200,16 @@ async def delete_vault__router(
             user_id,
             vault_id,
         )
-        raise HTTPException(500, 'Internal server error')
+        raise HTTPException(500, detail="Internal server error")
 
 
-@api_vaults.post('/vaults/{vault_id}/rename')
+@api_vaults.post("/vaults/{vault_id}/rename", response_model=ApiResponse[RenameVaultResponse])
 async def rename_vault__router(
     vault_id: int,
     new_name: str = Body(min_length=1),
     vault: Vaults = Depends(api__check_vault_exists),
     db: AsyncSession = Depends(get_db),
-    vault_data: RequstVaultDependecie = Depends(verify_vault_session)
+    vault_data: RequstVaultDependecie = Depends(verify_vault_session),
 ):
     logger.info("Rename vault attempt; vault_id=%s", vault_id)
 
@@ -231,32 +220,31 @@ async def rename_vault__router(
         await db.commit()
 
         logger.info("Vault renamed; vault_id=%s", vault_id)
-        
-        return RenameVaultResponse(
+
+        return ApiResponse(
             ok=True,
-            detail="Vault was successfully renamed",
-            vault_id=vault.id,
-            old_vault_name=old_name,
-            new_vault_name=new_name
+            detail="Vault renamed successfully",
+            data=RenameVaultResponse(
+                vault_id=vault.id,
+                old_vault_name=old_name,
+                new_vault_name=vault.name,
+            ),
         )
 
     except HTTPException:
         raise
     except Exception:
-        logger.exception(
-            "Unexpected error while renaming vault; vault_id=%s",
-            vault_id,
-        )
-        raise HTTPException(500, 'Internal server error')
+        logger.exception("Unexpected error while renaming vault; vault_id=%s", vault_id)
+        raise HTTPException(500, detail="Internal server error")
 
 
-@api_vaults.post('/vaults/{vault_id}/change-pin')
+@api_vaults.post("/vaults/{vault_id}/change-pin", response_model=ApiResponse[None])
 async def change_pin__router(
     vault_id: int,
     vault: Vaults = Depends(api__check_vault_exists),
     token_data: JWTDecodedData = Depends(verify_user),
     db: AsyncSession = Depends(get_db),
-    vault_data: RequstVaultDependecie = Depends(verify_vault_session)
+    vault_data: RequstVaultDependecie = Depends(verify_vault_session),
 ):
     user_id = int(token_data.sub)
     logger.info("Change vault pin; user_id=%s vault_id=%s", user_id, vault_id)
@@ -266,11 +254,17 @@ async def change_pin__router(
         await db.commit()
 
         action = "pinned" if vault.pinned else "unpinned"
-        logger.info("Vault pin changed; user_id=%s vault_id=%s pinned=%s", user_id, vault_id, vault.pinned)
-        return {
-            "ok": True,
-            "detail": f"Your vault was successfully {action}"
-        }
+        logger.info(
+            "Vault pin changed; user_id=%s vault_id=%s pinned=%s",
+            user_id,
+            vault_id,
+            vault.pinned,
+        )
+
+        return ApiResponse(
+            ok=True,
+            detail=f"Vault {action} successfully",
+        )
 
     except HTTPException:
         raise
@@ -280,140 +274,91 @@ async def change_pin__router(
             user_id,
             vault_id,
         )
-        raise HTTPException(500, "Internal server error")
-    
-    
-@api_vaults.post('/vaults/{vault_id}/download')
+        raise HTTPException(500, detail="Internal server error")
+
+@api_vaults.post("/vaults/{vault_id}/download")
 async def download_vault__router(
     vault_id: int,
     vault: Vaults = Depends(api__check_vault_exists),
     token_data: JWTDecodedData = Depends(verify_user),
     db: AsyncSession = Depends(get_db),
-    vault_data: RequstVaultDependecie = Depends(verify_vault_session)
+    vault_data: RequstVaultDependecie = Depends(verify_vault_session),
 ):
     user_id = int(token_data.sub)
     logger.info("Download vault; user_id=%s vault_id=%s", user_id, vault_id)
 
     try:
         vault_dao = VaultDao(session=db)
-        encrypted_vault_data = await vault_dao.get_encrypted_vault_data(user_id=user_id, vault_id=vault.id)
+        encrypted_vault_data = await vault_dao.get_encrypted_vault_data(
+            user_id=user_id, vault_id=vault.id
+        )
         if encrypted_vault_data is None:
-            raise HTTPException(404, detail="You have no vault with such id")
-        
+            raise HTTPException(404, detail="Vault not found")
+
         content = encrypted_vault_data.model_dump_json(indent=4)
-        date = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S") 
+        date = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
         filename = f"{encrypted_vault_data.name}_{date}.json"
-            
+
         return Response(
             content=content,
-            media_type='application/json',
-            headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+            media_type="application/json",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
         )
 
-    except HTTPException as e:
-        raise e
+    except HTTPException:
+        raise
     except Exception:
         logger.exception(
             "Unexpected error while downloading vault; user_id=%s vault_id=%s",
             user_id,
             vault_id,
         )
-        raise HTTPException(500, "Internal server error")
-        
+        raise HTTPException(500, detail="Internal server error")
 
-@api_vaults.post('/vaults/{vault_id}/status')
+
+@api_vaults.post("/vaults/{vault_id}/status", response_model=ApiResponse[None])
 async def status_vault__router(
     vault_id: int,
-    request: Request,
     vault_data: RequstVaultDependecie = Depends(verify_vault_session),
     token_data: JWTDecodedData = Depends(verify_user),
-    db: AsyncSession = Depends(get_db),
-    jwt_service: JWT_Service = Depends(get_jwt_service)
 ):
-    logger.info("Vault status check; vault_id=%s", vault_id)
-
-    try:
-        vault_token = request.headers.get("Vault") # убрать эти проверки нах, они уже есть в dependencies
-        # + взять эти сообщения для стандартизации ответов detail сервера
-        if vault_token is None:
-            logger.warning("No vault token in status check; vault_id=%s", vault_id)
-            raise HTTPException(401, "No vault token")
-        token_data = jwt_service.verify_token(token=vault_token)
-        user_id = int(token_data.sub)
-        user_dao = UserDao(session=db)
-        user = await user_dao.get_user_by_field(field=UserFields.ID, value=user_id)
-        if user is None:
-            logger.warning("Wrong user data in status check; user_id=%s", user_id)
-            raise HTTPException(401, "Wrong user data")
-        if user.id != user_id:
-            logger.warning("Invalid session binding in status check; user_id=%s", user_id)
-            raise HTTPException(401, "Invalid session binding")
-        if not user.is_active:
-            logger.warning("Account not active in status check; user_id=%s", user_id)
-            raise HTTPException(401, "This account is not active")
-
-        dao = SessionDao(session=db)
-        session = await dao.get_session(session_id=token_data.sid)
-        if session is None:
-            logger.warning("Session does not exist in status check; sid=%s", token_data.sid)
-            raise HTTPException(401, "Wrong session id, session does not exists")
-        if not session.is_active:
-            logger.warning("Session expired in status check; sid=%s", token_data.sid)
-            raise HTTPException(401, "Session was expired")
-
-        if session.vault_id != vault_id:
-            logger.warning("No vault access in status check; user_id=%s vault_id=%s", user_id, vault_id)
-            raise HTTPException(401, "You have no access to this vault. Wrong vault id")
-
-        logger.info("Vault status active; vault_id=%s", vault_id)
-        return MessageResponse(
-            ok=True,
-            detail="Session is active",
-        )
-
-    except ExpiredSignatureError:
-        logger.info("Vault token expired; vault_id=%s", vault_id)
-        raise HTTPException(status_code=400, detail="Vault token was expired")
-    except InvalidTokenError:
-        logger.warning("Wrong vault token in status check; vault_id=%s", vault_id)
-        raise HTTPException(400, detail="Wrong vault token")
-    except HTTPException:
-        raise
-    except Exception:
-        logger.exception(
-            "Unexpected error in vault status check; vault_id=%s",
-            vault_id,
-        )
-        raise HTTPException(500, "Internal server error")
+    logger.info("Vault status active; vault_id=%s", vault_id)
+    return ApiResponse(
+        ok=True,
+        detail="Vault session is active",
+    )
 
 
-
-
-@api_vaults.post('/vaults/{vault_id}/unlock')
+@api_vaults.post("/vaults/{vault_id}/unlock", response_model=ApiResponse[UnlockVaultData])
 async def unlock_vault__router(
     vault_id: int,
     vault_master_password: str = Body(..., min_length=4),
     token_data: JWTDecodedData = Depends(verify_user),
     db: AsyncSession = Depends(get_db),
     jwt_service: JWT_Service = Depends(get_jwt_service),
-
 ):
     user_id = int(token_data.sub)
 
     try:
         vault_dao = VaultDao(session=db)
-        vault = await vault_dao.get_vault_by_field(field=VaultFields.ID, value=int(vault_id), user_id=user_id)
+        vault = await vault_dao.get_vault_by_field(
+            field=VaultFields.ID, value=int(vault_id), user_id=user_id
+        )
         if not vault:
-            logger.warning("Wrong vault data on unlock; user_id=%s vault_id=%s", user_id, vault_id)
-            raise HTTPException(404, "Wrong vault data")
+            logger.warning("Vault not found on unlock; user_id=%s vault_id=%s", user_id, vault_id)
+            raise HTTPException(404, detail="Vault not found")
 
         try:
             kek = derive_key(master_password=vault_master_password, salt_b64=vault.salt)
             dek = decrypt_dek(kek=kek, encrypted_dek=vault.encrypted_dek)
             decrypt_vault_passwords(encrypted_passwords=vault.encrypted_passwords, key=dek)
         except InvalidToken:
-            logger.warning("Wrong master password on unlock; user_id=%s vault_id=%s", user_id, vault_id)
-            raise HTTPException(401, "Wrong master password")
+            logger.warning(
+                "Invalid master password on unlock; user_id=%s vault_id=%s",
+                user_id,
+                vault_id,
+            )
+            raise HTTPException(401, detail="Invalid master password")
 
         vault_token = await create_token_and_session(
             session=db,
@@ -421,17 +366,15 @@ async def unlock_vault__router(
             user_id=user_id,
             token_type=SessionType.VAULT,
             vault_id=vault.id,
-            dek=dek
-        )
-
-        response = UnlockVault(
-            ok=True,
-            vault_token=vault_token.token,
-            detail="Vault is successfully unlocked"
+            dek=dek,
         )
         await db.commit()
 
-        return response
+        return ApiResponse(
+            ok=True,
+            detail="Vault unlocked successfully",
+            data=UnlockVaultData(vault_token=vault_token),
+        )
 
     except HTTPException:
         raise
@@ -441,11 +384,10 @@ async def unlock_vault__router(
             user_id,
             vault_id,
         )
-        raise HTTPException(500, 'Internal server error')
+        raise HTTPException(500, detail="Internal server error")
 
 
-
-@api_vaults.post('/vaults/push', response_model=PushResponse)
+@api_vaults.post("/vaults/push", response_model=ApiResponse[PushData])
 async def push_vault(
     payload: PushRequestData,
     response: Response,
@@ -454,130 +396,132 @@ async def push_vault(
 ):
     user_id = int(token_data.sub)
     vault_id = payload.id
-    
+
     vault_dao = VaultDao(session=db)
     if vault_id is None:
-        # Значит пушим в первый раз значит надо создать новый vault
-        # Но перед этим проверим что у пользователя нет vault с этим именем
         vault_name = payload.name
-        vault = await vault_dao.get_vault_by_field(field=VaultFields.NAME, value=vault_name, user_id=user_id)
+        vault = await vault_dao.get_vault_by_field(
+            field=VaultFields.NAME, value=vault_name, user_id=user_id
+        )
         if vault is not None:
-            raise HTTPException(409, "Pushing this vault first time, but you have existing vault with such name")
-        
-        encrypted_dek_bytes = base64.b64decode(payload.encrypted_dek) 
+            raise HTTPException(409, detail="Vault with this name already exists")
+
+        encrypted_dek_bytes = base64.b64decode(payload.encrypted_dek)
         new_vault = await vault_dao.create_vault(
             user_id=user_id,
             name=vault_name,
             encrypted_passwords=payload.encrypted_passwords,
             salt=payload.salt,
-            encrypted_dek=encrypted_dek_bytes
+            encrypted_dek=encrypted_dek_bytes,
         )
-        
-        return PushResponse(
+
+        return ApiResponse(
             ok=True,
-            detail="Vault was successfully created and pushed",
-            vault_id=new_vault.id,
-            status=PushStatuses.CREATED
+            detail="Vault created and pushed successfully",
+            data=PushData(
+                vault_id=new_vault.id,
+                status=PushStatuses.CREATED,
+            ),
         )
-        
-    else:
-        vault = await vault_dao.get_vault_by_field(field=VaultFields.ID, value=vault_id, user_id=user_id)
-        if vault is None:
-            response.status_code = status.HTTP_404_NOT_FOUND
-            return PushResponse(
-                ok=False,
-                detail="Vault not found",
+
+    vault = await vault_dao.get_vault_by_field(
+        field=VaultFields.ID, value=vault_id, user_id=user_id
+    )
+    if vault is None:
+        response.status_code = status.HTTP_404_NOT_FOUND
+        return ApiResponse(
+            ok=False,
+            detail="Vault not found",
+            data=PushData(
                 vault_id=vault_id,
-                status=PushStatuses.NOT_FOUND
+                status=PushStatuses.NOT_FOUND,
+            ),
+        )
+
+    if not payload.force:
+        if payload.version == vault.version:
+            return ApiResponse(
+                ok=True,
+                detail="Vault is already up to date",
+                data=PushData(
+                    vault_id=vault_id,
+                    status=PushStatuses.UP_TO_DATE,
+                ),
+            )
+        elif payload.version < vault.version:
+            response.status_code = status.HTTP_409_CONFLICT
+            return ApiResponse(
+                ok=False,
+                detail="Server has a newer vault version; use force=True to overwrite",
+                data=PushData(
+                    vault_id=vault_id,
+                    status=PushStatuses.OUTDATED,
+                ),
             )
 
-        if not payload.force:
-            if payload.version == vault.version:
-                return PushResponse(
-                    ok=True,
-                    detail="Vault already up to date",
-                    vault_id=vault_id,
-                    status=PushStatuses.UP_TO_DATE
-                )
-            elif payload.version < vault.version:
-                response.status_code = status.HTTP_409_CONFLICT
-                return PushResponse(
-                    ok=False,
-                    detail="Server has higher vault version, use force=True to push",
-                    vault_id=vault_id,
-                    status=PushStatuses.OUTDATED
-                )
-                
-        vault.name = payload.name
-        vault.encrypted_passwords = payload.encrypted_passwords
-        vault.version = payload.version
-        vault.entries = payload.entries
+    vault.name = payload.name
+    vault.encrypted_passwords = payload.encrypted_passwords
+    vault.version = payload.version
+    vault.entries = payload.entries
+    await db.commit()
 
-        await db.commit()
-    
-    return PushResponse(
+    return ApiResponse(
         ok=True,
-        status=PushStatuses.PUSHED,
-        vault_id=vault_id,
-        detail="Vault data was succusfully pushed"
+        detail="Vault pushed successfully",
+        data=PushData(
+            vault_id=vault_id,
+            status=PushStatuses.PUSHED,
+        ),
     )
 
-@api_vaults.post('/vaults/pull', response_model=PullResponse)
+
+@api_vaults.post("/vaults/pull", response_model=ApiResponse[PullData])
 async def pull_vault(
     payload: PullRequestData,
     response: Response,
     token_data: JWTDecodedData = Depends(verify_user),
     db: AsyncSession = Depends(get_db),
-    
 ):
     user_id = int(token_data.sub)
     vault_id = payload.vault_id
     vault_dao = VaultDao(session=db)
-    vault = await vault_dao.get_vault_by_field(field=VaultFields.ID, value=vault_id, user_id=user_id)
+    vault = await vault_dao.get_vault_by_field(
+        field=VaultFields.ID, value=vault_id, user_id=user_id
+    )
     if vault is None:
         response.status_code = status.HTTP_404_NOT_FOUND
-        return PullResponse(
+        return ApiResponse(
             ok=False,
             detail="Vault not found",
-            status=PullStatuses.NOT_FOUND
+            data=PullData(status=PullStatuses.NOT_FOUND),
         )
-    
+
     if payload.version is None:
         payload.force = True
 
     if not payload.force:
-        assert type(payload.version) == int
+        assert isinstance(payload.version, int)
         if payload.version == vault.version:
-            return PullResponse(
+            return ApiResponse(
                 ok=True,
-                detail="Vault already up to date",
-                status=PullStatuses.UP_TO_DATE
+                detail="Vault is already up to date",
+                data=PullData(status=PullStatuses.UP_TO_DATE),
             )
         elif payload.version > vault.version:
             response.status_code = status.HTTP_409_CONFLICT
-            return PullResponse(
+            return ApiResponse(
                 ok=False,
-                detail="Server has lower vault version, push firstly",
-                status=PullStatuses.LOCAL_AHEAD
+                detail="Local vault version is ahead of server; push changes first",
+                data=PullData(status=PullStatuses.LOCAL_AHEAD),
             )
-    
+
     content = EncryptedUserVault.model_validate(vault, strict=False)
-    
-    return PullResponse(
+
+    return ApiResponse(
         ok=True,
-        detail="Successful pull request",
-        vault_data=content,
-        status=PullStatuses.PULLED
+        detail="Vault pulled successfully",
+        data=PullData(
+            vault_data=content,
+            status=PullStatuses.PULLED,
+        ),
     )
-
-        
-        
-        
-        
-
-    
-    
-    
-    
-    
-    
