@@ -1,6 +1,6 @@
 from fastapi import Body, HTTPException, Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 from jwt.exceptions import InvalidTokenError, ExpiredSignatureError
 
@@ -62,7 +62,7 @@ async def _api_try_refresh_token(
         if user.id != int(refresh_token_data.sub):
             raise HTTPException(401, "Invalid session binding")
         return refresh_token_data
-    except InvalidTokenError as e:
+    except (InvalidTokenError, ValidationError) as e:
         logger.exception(e)
         raise HTTPException(401, "Wrong refresh token")
     except Exception as e:
@@ -106,11 +106,11 @@ async def verify_user(
                 jwt_service=jwt_service
             )
             return refresh_token_data
-        except InvalidTokenError as e:
+        except (InvalidTokenError, ValidationError) as e:
             logger.exception(e)
             raise HTTPException(401, "Wrong refresh token") 
         
-    except InvalidTokenError as e:
+    except (InvalidTokenError, ValidationError) as e:
         logger.exception(e)
         raise HTTPException(401, "Wrong bearer token") 
     except HTTPException as e:
@@ -153,7 +153,7 @@ async def verify_refresh_token(
     
         return token_data
     
-    except InvalidTokenError as e:
+    except (InvalidTokenError, ValidationError) as e:
         logger.exception(e)
         raise HTTPException(401, "Wrong refresh token")
     except HTTPException as e:
@@ -272,7 +272,7 @@ async def verify_vault_session(
     except ExpiredSignatureError:
         logger.info("Vault token was expired")
         raise HTTPException(401, "Vault session was expired")
-    except InvalidTokenError as e:
+    except (InvalidTokenError, ValidationError) as e:
         logger.exception(e)
         raise HTTPException(401, "Wrong vault token")
     except HTTPException as e:

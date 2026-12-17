@@ -333,7 +333,8 @@ async def status_vault__router(
     logger.info("Vault status check; vault_id=%s", vault_id)
 
     try:
-        vault_token = request.headers.get("Vault")
+        vault_token = request.headers.get("Vault") # убрать эти проверки нах, они уже есть в dependencies
+        # + взять эти сообщения для стандартизации ответов detail сервера
         if vault_token is None:
             logger.warning("No vault token in status check; vault_id=%s", vault_id)
             raise HTTPException(401, "No vault token")

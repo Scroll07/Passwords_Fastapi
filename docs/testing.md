@@ -84,6 +84,11 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
   * `test__vault_actions_with_swapped_tokens__parametrize`
 
 ### Web Tests (tests using http)
+* `/tests/integration/web_tests/conftest.py` - fixtures for cookies
+
+* `/tests/integration/web_tests/users/test_change_password.py` - Tests for `/web/change-password` router
+  * `test_change_password__ok`
+
 * `/tests/integration/web_tests/users/test_login.py` - Tests for `/web/login` router and auth cookies
   * `test_login__ok`
 
@@ -93,23 +98,47 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
 * `/tests/integration/web_tests/users/test_refresh.py` - Tests for `/web/refresh` router and auth cookie rotation
   * `test_refresh__ok`
 
-* `/tests/integration/web_tests/users/test_change_password.py` - Tests for `/web/change-password` router
-  * `test_change_password__ok`
+* `/tests/integration/web_tests/vaults/test_vault_security.py` - Tests for `/web/vaults` access, bearer and vault token authorization
+  * `test__get_non_existing_vault__404`
+  * `test__get_vaults__200`
+  * `test__get_vaults__401`
+  * `test__delete_vault_without_vault_token__401`
+  * `test__get_another_users_vault__404`
+  * `test__vault_action_without_vault_token__401`
+  * `test__vault_action_with_mismatched_vault_token__404`
+  * `test__vault_actions_with_stolen_vault_token__parametrize`
+  * `test__vault_actions_ok__parametrize`
+  * `test__vault_actions_missing_bearer_token__parametrize`
+  * `test__vault_actions_bearer_session_is_not_active__parametrize`
+  * `test__vault_actions_with_expired_vault_token__parametrize`
+  * `test__vault_actions_with_swapped_tokens__parametrize`
 
 
 ---
 
 ## Missing Tests
 
-### Web Tests: *(Priority: High)*
-* `/web/login` (куки выдаются с httpOnly, secure, lax) (DONE)
-* `/web/logout` and `/api/logout`
-* `/web/refresh` (куки выдаются с httpOnly, secure, lax)
-* CRUD паролей внутри сейфа (`/web/vaults/{vault_id}/passwords/*`):
-  * Полный цикл: unlock (получение vault_token в куку) -> add -> get -> update -> delete.
-  * Попытка вызвать любой из этих роутов без разблокировки сейфа (без vault_token в куках) -> 401.
-* 
 ### Api Tests: *(Priority: Medium)*
+* Functional vault tests
+  * POST /api/vaults/create - првоерка на действительно ли создается в бд с правильными данными
+  * GET /api/vaults - проверка на возвращает все vaults пользвоателя либо пустой список, без ошибок и лишних vault
+  * GET /api/vaults/{vault_id} - проверка на vault_id и данные vault
+  * POST /api/vaults/{vault_id}/delete - проверка на удаление
+  * POST /api/vaults/{vault_id}/rename - проверка на изменение и инкремент версии
+  * POST /api/vaults/{vault_id}/change-pin - проверка на закрепление
+  * POST /api/vaults/{vault_id}/download - проверка на правильность и структуру данных
+  * POST /api/vaults/{vault_id}/status - проверка на правильность и структуру данных
+  * POST /api/vaults/{vault_id}/unlock - проверка на расшифровку vault и создание сессии и правильного vault_token
+  * POST /api/vaults/{vault_id}/push - проверка push
+  * POST /api/vaults/{vault_id}/pull - проверка pull
+
+
+   
+
+  
+  
+
+### Web Tests: *(Priority: High)*
 * Functional vault and password tests
 
 ### Unit Tests:

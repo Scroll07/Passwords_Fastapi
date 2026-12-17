@@ -34,17 +34,19 @@ class JWT_Service:
     def verify_token(self, token: str) -> JWTDecodedData:
         try:
             decoded = jwt.decode(token, self.secret_key, [self.algoritm])
+            jwt_token = JWTDecodedData.model_validate(decoded)
         except Exception as e:
             raise e
-        return JWTDecodedData.model_validate(decoded)
+        return jwt_token
     
     def verify_vault_token(self, token: str) -> VaultDecodedData:
         try:
             decoded = jwt.decode(token, self.secret_key, [self.algoritm])
+            jwt_token = VaultDecodedData.model_validate(decoded)
         except Exception as e:
             raise e
-        return VaultDecodedData.model_validate(decoded)
-    
+        return jwt_token
+            
     def create_vault_token_data(
         self,
         user_id: int,

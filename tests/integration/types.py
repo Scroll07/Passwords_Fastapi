@@ -1,6 +1,6 @@
 from typing import Protocol
+from httpx import AsyncClient
 
-from backend.schemas.jwt import JWTDecodedData
 
 class UserFabricProtocol(Protocol):
     async def __call__(self, username: str, password: str = ...) -> None:
@@ -26,6 +26,10 @@ class VaultHeaderFabricProtocol(Protocol):
     async def __call__(self, username: str, vault_id: int, password: str = ...) -> dict[str, str]:
         ...
 
+class VaultTokenFabricProtocol(Protocol):
+    async def __call__(self, username: str, vault_id: int, password: str = ...) -> str:
+        ...
+
 class VaultBearerHeadersFabricProtocol(Protocol):
     async def __call__(self, username: str, vault_id: int, password: str = ...) -> dict[str, str]:
         ...
@@ -33,3 +37,12 @@ class VaultBearerHeadersFabricProtocol(Protocol):
 class ExpiredVaultTokenFabricProtocol(Protocol):
     async def __call__(self, username: str, vault_id: int) -> str:
         ...
+        
+class SetBearerCookieProtocol(Protocol):
+    async def __call__(self, u_client: AsyncClient, username: str, password: str = ...) -> AsyncClient:
+        ...
+        
+class SetVaultCookieProtocol(Protocol):
+    async def __call__(self, u_client: AsyncClient, vault_id: int, username: str, password: str = ...) -> AsyncClient:
+        ...
+       

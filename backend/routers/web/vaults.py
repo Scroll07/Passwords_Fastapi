@@ -45,7 +45,7 @@ web_vaults = APIRouter()
 
 # Добавить роутер для скачивания vault file (Но сначала переделай cli)
 
-@web_vaults.post('/vaults/create')
+@web_vaults.post('/vaults/create', status_code=201)
 async def create_vault__router(
     vault_name: str = Body(..., max_length=32, min_length=1),
     vault_master_password: str = Body(..., max_length=32, min_length=4),
@@ -71,7 +71,7 @@ async def create_vault__router(
 
         encrypted_data = create_user_vault(master_password=vault_master_password)
 
-        await vault_dao.create_vault(
+        created_vault = await vault_dao.create_vault(
             user_id=user_id,
             name=vault_name,
             encrypted_passwords=encrypted_data.encrypted_passwords,
@@ -82,6 +82,7 @@ async def create_vault__router(
         logger.info("Vault created; user_id=%s vault_name=%s", user_id, vault_name)
         return {
             "ok": True,
+            "vault_id": created_vault.id,
             "detail": "New vault was successfully created"
         }
 
