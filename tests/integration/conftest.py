@@ -11,12 +11,9 @@ from backend.dao.role_dao import RoleDAO
 from backend.dao.userDao import UserDao, UserFields
 from backend.dependencies import get_db
 from backend.models.model import Base, Users
-from backend.schemas.api import (
-    LoginRequest,
-    RegisterRequestData,
-)
 from backend.schemas.db_schema import CreateUserInDb, SessionType, UserRoles
 from backend.schemas.jwt import JWTDecodedData
+from backend.schemas.server_requests import LoginRequest, RegisterRequestData
 from backend.services.secrets import verify_password
 from main import app
 from tests.integration.types import BearerHeaderFabricProtocol
@@ -97,7 +94,7 @@ async def bearer_token_fabric(client: AsyncClient):
         assert response.status_code == 200
 
         response_data = response.json()
-        bearer_token = response_data["bearer_token"]["token"]
+        bearer_token = response_data["data"]['bearer_token']["token"]
         assert bearer_token is not None
         return bearer_token
 
@@ -114,7 +111,7 @@ async def bearer_header_fabric(client: AsyncClient):
         assert response.status_code == 200
 
         response_data = response.json()
-        bearer_token = response_data["bearer_token"]["token"]
+        bearer_token = response_data['data']["bearer_token"]["token"]
         assert bearer_token is not None
         return {"Authorization": f"Bearer {bearer_token}"}
 
@@ -131,7 +128,7 @@ async def refresh_token_fabric(client: AsyncClient):
         assert response.status_code == 200
 
         response_data = response.json()
-        refresh_token = response_data["refresh_token"]["token"]
+        refresh_token = response_data['data']["refresh_token"]["token"]
         assert refresh_token is not None
         return refresh_token
 

@@ -2,7 +2,6 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.schemas.api import LoginRequest
 from backend.core.settings import get_test_variables
 from backend.dao.userDao import Users, UserDao, UserFields
 from backend.dao.session_dao import SessionDao

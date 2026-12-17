@@ -54,7 +54,7 @@ async def test__get_vault__200(
         headers=header
     )
     assert response.status_code == 200
-    VaultData.model_validate(response.json().get('vault')) # Checking validation
+    VaultData.model_validate(response.json().get('data')) # Checking validation
 
 async def test__get_vault__401(
     client: AsyncClient,
@@ -87,7 +87,7 @@ async def test__get_vaults__200(
         headers=header
     )
     assert response.status_code == 200
-    vaults = response.json().get('vaults')
+    vaults = response.json().get('data')
     assert len(vaults) == 2
     for vault in vaults:
         VaultData.model_validate(vault) # Checking validation

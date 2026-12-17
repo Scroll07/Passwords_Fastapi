@@ -5,10 +5,10 @@ from http.cookies import SimpleCookie
 from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone
 
-from backend.schemas.api import LoginRequest
 from backend.core.settings import get_test_variables
 from backend.dao.userDao import Users, UserDao, UserFields
 from backend.dao.session_dao import SessionDao
+from backend.schemas.server_requests import LoginRequest
 from backend.services.jwt_service import JWT_Service
 
 T = get_test_variables() # Test Variables

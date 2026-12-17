@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from jwt.exceptions import InvalidTokenError, ExpiredSignatureError
 
 from backend.api_dependencies import RequstVaultDependecie, get_db, get_jwt_service
-from backend.schemas.api import WebChangePasswordSchema
+from backend.schemas.server_requests import WebChangePasswordSchema
 from backend.services.cookies import add_bearer_cookie, add_refresh_cookie
 from backend.dao.session_dao import SessionDao
 from backend.schemas.db_schema import UserFields, SessionType

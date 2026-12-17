@@ -1,8 +1,8 @@
 import pytest
 from httpx import AsyncClient
 
-from backend.schemas.api import WebChangePasswordSchema, LoginRequest
 from backend.core.settings import get_test_variables
+from backend.schemas.server_requests import LoginRequest, WebChangePasswordSchema
 from tests.integration.types import (
     UserFabricProtocol,
     BearerTokenFabricProtocol

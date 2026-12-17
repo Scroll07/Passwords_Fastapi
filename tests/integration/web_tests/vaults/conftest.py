@@ -6,10 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.core.settings import get_test_variables
 from backend.dao.session_dao import SessionDao
 from backend.dao.userDao import UserDao
-from backend.schemas.api import (
-    LoginRequest, 
-    CreateVaultDataRequest
-)
 from backend.schemas.db_schema import SessionType, UserFields
 from backend.services.jwt_service import JWT_Service
 from tests.integration.types import BearerTokenFabricProtocol, SetBearerCookieProtocol
@@ -39,7 +35,7 @@ async def vault_factory(
         assert response.status_code == 201
         client.cookies.clear()
         
-        vault_id: int = response.json()['vault_id']
+        vault_id: int = response.json()['data']['vault_id']
         return vault_id
             
     return _login_user__and__create_vault

@@ -6,11 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.core.settings import get_test_variables
 from backend.dao.session_dao import SessionDao
 from backend.dao.userDao import UserDao
-from backend.schemas.api import (
-    LoginRequest, 
-    CreateVaultDataRequest
-)
 from backend.schemas.db_schema import SessionType, UserFields
+from backend.schemas.server_requests import CreateVaultDataRequest, LoginRequest
 from backend.services.jwt_service import JWT_Service
 from tests.integration.types import BearerHeaderFabricProtocol
 
@@ -33,7 +30,7 @@ async def vault_factory(client: AsyncClient):
         assert response.status_code == 200
         
         response_data = response.json()
-        bearer_token = response_data['bearer_token']['token']
+        bearer_token = response_data['data']['bearer_token']['token']
         assert bearer_token is not None
     
         data = CreateVaultDataRequest(
@@ -48,7 +45,7 @@ async def vault_factory(client: AsyncClient):
         )
         assert response.status_code == 201
         
-        vault_id: int = response.json()['vault_id']
+        vault_id: int = response.json()['data']['vault_id']
         return vault_id
             
     return _login_user__and__create_vault
@@ -67,7 +64,7 @@ async def vault_header_fabric(client: AsyncClient, bearer_header_fabric: BearerH
         assert response.status_code == 200
         
         response_data = response.json()
-        vault_token = response_data['vault_token']
+        vault_token = response_data['data']['vault_token']['token']
         assert vault_token is not None
         
         vault_header = {'Vault': vault_token}
@@ -87,7 +84,7 @@ async def vault_bearer_headers_fabric(client: AsyncClient, bearer_header_fabric:
         assert response.status_code == 200
         
         response_data = response.json()
-        vault_token = response_data['vault_token']
+        vault_token = response_data['data']['vault_token']['token']
         assert vault_token is not None
         
         headers['Vault'] = vault_token

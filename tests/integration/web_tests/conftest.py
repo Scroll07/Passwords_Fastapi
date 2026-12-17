@@ -4,7 +4,7 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.settings import get_test_variables
-from backend.schemas.api import LoginRequest
+from backend.schemas.server_requests import LoginRequest
 from tests.integration.types import SetBearerCookieProtocol
 
 

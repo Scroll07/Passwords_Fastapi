@@ -55,7 +55,7 @@ async def test_edit_command(password_tool: PasswordTool):
     )
     
     await password_tool.edit_command(
-        serivce="service",
+        service="service",
         username="gmail",
         password="pas",
         note=''

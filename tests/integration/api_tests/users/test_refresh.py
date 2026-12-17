@@ -2,7 +2,6 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.schemas.api import LoginRequest
 from backend.core.settings import get_test_variables
 from backend.dao.userDao import Users
 from backend.dao.session_dao import SessionDao
@@ -25,8 +24,8 @@ async def test_refresh__ok(
     assert response.status_code == 200
     # verify tokens
     response_data = response.json()
-    bearer_token = response_data['bearer_token']['token']
-    refresh_token = response_data['refresh_token']['token']    
+    bearer_token = response_data['data']['bearer_token']['token']
+    refresh_token = response_data['data']['refresh_token']['token']    
     decoded_bearer = jwt_service.verify_token(token=bearer_token)    
     decoded_refresh = jwt_service.verify_token(token=refresh_token)    
     

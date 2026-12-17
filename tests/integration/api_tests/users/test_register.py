@@ -2,8 +2,8 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.schemas.api import RegisterRequestData
 from backend.dao.userDao import UserDao, UserFields
+from backend.schemas.server_requests import RegisterRequestData
 from backend.services.secrets import verify_password
 from backend.core.settings import get_test_variables
 
