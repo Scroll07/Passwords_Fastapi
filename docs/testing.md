@@ -113,24 +113,36 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
   * `test__vault_actions_with_expired_vault_token__parametrize`
   * `test__vault_actions_with_swapped_tokens__parametrize`
 
+* `/tests/integration/api_tests/vaults/test_vault_functional.py` - Functional tests for `/api/vaults` endpoints (CRUD, unlock, push/pull)
+  * `test__create_vault__ok`
+  * `test__create_duplicate_vault__ok`
+  * `test__create_vault_with_wrong_salt__422`
+  * `test__create_vault_with_wrong_dek__422`
+  * `test__get_vaults__ok`
+  * `test__delete_vault__ok`
+  * `test__rename_vault__ok`
+  * `test__change_pin_vault__ok`
+  * `test__download_vault__ok`
+  * `test__vault_status__ok`
+  * `test__unlock_vault__ok`
+  * `test__push_vault`
+  * `test__pull_vault`
 
 ---
 
 ## Missing Tests
 
-### Api Tests: *(Priority: Medium)*
+### Web Tests: *(Priority: Medium)*
 * Functional vault tests
-  * POST /api/vaults/create - првоерка на действительно ли создается в бд с правильными данными
-  * GET /api/vaults - проверка на возвращает все vaults пользвоателя либо пустой список, без ошибок и лишних vault
-  * GET /api/vaults/{vault_id} - проверка на vault_id и данные vault
-  * POST /api/vaults/{vault_id}/delete - проверка на удаление
-  * POST /api/vaults/{vault_id}/rename - проверка на изменение и инкремент версии
-  * POST /api/vaults/{vault_id}/change-pin - проверка на закрепление
-  * POST /api/vaults/{vault_id}/download - проверка на правильность и структуру данных
-  * POST /api/vaults/{vault_id}/status - проверка на правильность и структуру данных
-  * POST /api/vaults/{vault_id}/unlock - проверка на расшифровку vault и создание сессии и правильного vault_token
-  * POST /api/vaults/{vault_id}/push - проверка push
-  * POST /api/vaults/{vault_id}/pull - проверка pull
+  * POST /web/vaults/create - првоерка на действительно ли создается в бд с правильными данными
+  * GET /web/vaults - проверка на возвращает все vaults пользвоателя либо пустой список, без ошибок и лишних vault
+  * GET /web/vaults/{vault_id}/info - проверка на vault_id и данные vault
+  * POST /web/vaults/{vault_id}/delete - проверка на удаление
+  * POST /web/vaults/{vault_id}/rename - проверка на изменение и инкремент версии
+  * POST /web/vaults/{vault_id}/change-pin - проверка на закрепление
+  * POST /web/vaults/{vault_id}/download - проверка на правильность и структуру данных
+  * POST /web/vaults/{vault_id}/status - проверка на правильность и структуру данных
+  * POST /web/vaults/{vault_id}/unlock - проверка на расшифровку vault и создание сессии и правильного vault_token
 
 
    
