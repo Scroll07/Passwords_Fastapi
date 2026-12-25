@@ -56,7 +56,7 @@ async def set_vault_cookie(
         await set_bearer_cookie(u_client=u_client, username=username, password=password)
         response = await u_client.post(
             url=f"/web/vaults/{vault_id}/unlock",
-            json='test'
+            json=T.TEST_VAULT_PASSWORD
         )
         assert response.status_code == 200
         vault_token = response.cookies.get('vault_token')

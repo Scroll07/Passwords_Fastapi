@@ -1,13 +1,15 @@
 from typing import Protocol
 from httpx import AsyncClient
 
+from backend.models.model import Users, Vaults
+
 
 class UserFabricProtocol(Protocol):
-    async def __call__(self, username: str, password: str = ...) -> None:
+    async def __call__(self, username: str, password: str = ...) -> Users:
         ...
         
 class VaultFabricProtocol(Protocol):
-    async def __call__(self, vault_name: str, username: str, password: str = ...) -> int:
+    async def __call__(self, vault_name: str, username: str, password: str = ...) -> Vaults:
         ...
         
 class BearerTokenFabricProtocol(Protocol):

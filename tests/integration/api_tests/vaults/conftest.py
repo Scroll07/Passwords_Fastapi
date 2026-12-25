@@ -6,6 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.core.settings import get_test_variables
 from backend.dao.session_dao import SessionDao
 from backend.dao.userDao import UserDao
+from backend.dao.vaultDao import VaultDao, VaultFields
+from backend.dao.userDao import UserDao, UserFields
 from backend.schemas.db_schema import SessionType, UserFields
 from backend.schemas.server_requests import CreateVaultDataRequest, LoginRequest
 from backend.services.jwt_service import JWT_Service
@@ -20,8 +22,11 @@ T = get_test_variables() # Test Variables
 
 
 @pytest_asyncio.fixture
-async def vault_factory(client: AsyncClient):
-    async def _login_user__and__create_vault(vault_name: str, username: str, password: str = T.TEST_USER_PASSWORD):
+async def vault_factory(
+    client: AsyncClient,
+    db_session: AsyncSession
+    ):
+    async def _login_user__and__create_vault(username: str, vault_name: str = T.TEST_VAULT_NAME, password: str = T.TEST_USER_PASSWORD):
         data = LoginRequest(username=username, password=password)
         response = await client.post(
             url="/api/login",
@@ -44,9 +49,15 @@ async def vault_factory(client: AsyncClient):
             json=data.model_dump()
         )
         assert response.status_code == 201
-        
         vault_id: int = response.json()['data']['vault_id']
-        return vault_id
+        
+        user_dao = UserDao(session=db_session)
+        user = await user_dao.get_user_by_field(field=UserFields.USERNAME, value=username)
+        assert user is not None
+        vault_dao = VaultDao(session=db_session)
+        vault = await vault_dao.get_vault_by_field(field=VaultFields.ID, value=vault_id, user_id=user.id)
+        assert vault is not None
+        return vault
             
     return _login_user__and__create_vault
 
@@ -59,7 +70,7 @@ async def vault_header_fabric(client: AsyncClient, bearer_header_fabric: BearerH
         response = await client.post(
             url=f"/api/vaults/{vault_id}/unlock",
             headers=header,
-            json='test'
+            json=T.TEST_VAULT_PASSWORD
         )
         assert response.status_code == 200
         
@@ -79,7 +90,7 @@ async def vault_bearer_headers_fabric(client: AsyncClient, bearer_header_fabric:
         response = await client.post(
             url=f"/api/vaults/{vault_id}/unlock",
             headers=headers,
-            json='test'
+            json=T.TEST_VAULT_PASSWORD
         )
         assert response.status_code == 200
         

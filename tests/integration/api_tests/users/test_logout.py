@@ -20,7 +20,7 @@ async def test_logout__ok(
     jwt_service: JWT_Service
     ):
     username = T.TEST_USERNAME
-    await user_factory(username=username)
+    user = await user_factory(username=username)
     bearer_token = await bearer_token_fabric(username=username)
     
     response = await client.post(
@@ -30,10 +30,6 @@ async def test_logout__ok(
     assert response.status_code == 200
     
     token_data = jwt_service.verify_token(token=bearer_token)
-    
-    user_dao = UserDao(session=db_session)
-    user = await user_dao.get_user_by_field(field=UserFields.USERNAME, value=username)
-    assert user is not None
     
     session_dao = SessionDao(session=db_session)
     session = await session_dao.get_session(session_id=token_data.sid)

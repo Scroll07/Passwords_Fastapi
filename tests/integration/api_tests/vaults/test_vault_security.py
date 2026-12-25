@@ -46,11 +46,11 @@ async def test__get_vault__200(
     ):
     username = USERNAME
     await user_factory(username=username)
-    vault_id = await vault_factory(vault_name='Test vault', username=username)
+    vault = await vault_factory(vault_name='Test vault', username=username)
     header = await bearer_header_fabric(username=username)
     
     response = await client.get(
-        url=f'/api/vaults/{vault_id}',
+        url=f'/api/vaults/{vault.id}',
         headers=header
     )
     assert response.status_code == 200
@@ -63,9 +63,9 @@ async def test__get_vault__401(
     ):
     username = USERNAME
     await user_factory(username=username)
-    vault_id = await vault_factory(vault_name='Test vault', username=username)
+    vault = await vault_factory(vault_name='Test vault', username=username)
     response = await client.get(
-        url=f'/api/vaults/{vault_id}',
+        url=f'/api/vaults/{vault.id}',
         # headers=header WITHOUT BEARER TOKEN FOR SPECIAL
     )
     assert response.status_code == 401 # ensure no access without bearer token
@@ -78,8 +78,8 @@ async def test__get_vaults__200(
     ):
     username = USERNAME
     await user_factory(username=username)
-    v1_id = await vault_factory(vault_name='Test1 vault', username=username)
-    v2_id = await vault_factory(vault_name='Test2 vault', username=username)    
+    v1 = await vault_factory(vault_name='Test1 vault', username=username)
+    v2 = await vault_factory(vault_name='Test2 vault', username=username)    
     header = await bearer_header_fabric(username=username)
     
     response = await client.get(
@@ -115,11 +115,11 @@ async def test__delete_vault_without_vault_token__401(
     ):
     username = USERNAME
     await user_factory(username=username)
-    vault_id = await vault_factory(vault_name='Test vault', username=username)
+    vault = await vault_factory(vault_name='Test vault', username=username)
     header = await bearer_header_fabric(username=username)
     
     response = await client.post(
-        url=f'/api/vaults/{vault_id}/delete',
+        url=f'/api/vaults/{vault.id}/delete',
         headers=header
     )
     assert response.status_code == 401
@@ -131,18 +131,18 @@ async def test__get_another_users_vault__404(
     bearer_header_fabric: BearerHeaderFabricProtocol,
 ):
     # Creating users
-    user_1 = USERNAME + '_1'
-    user_2 = USERNAME + '_2'
-    await user_factory(username=user_1)
-    await user_factory(username=user_2)
+    username_1 = USERNAME + '_1'
+    username_2 = USERNAME + '_2'
+    await user_factory(username=username_1)
+    await user_factory(username=username_2)
     
     # Create vault for first user
-    vault_id = await vault_factory(vault_name="Vault", username=user_1)
+    vault = await vault_factory(vault_name="Vault", username=username_1)
     
     # Second user tries to get vault_data using user_1's vault_id
-    header = await bearer_header_fabric(username=user_2)
+    header = await bearer_header_fabric(username=username_2)
     response = await client.get(
-        url=f"/api/vaults/{vault_id}",
+        url=f"/api/vaults/{vault.id}",
         headers=header
     )
     assert response.status_code == 404
@@ -161,11 +161,11 @@ async def test__vault_action_without_vault_token__401(
     ):
     username = USERNAME
     await user_factory(username=username)
-    vault_id = await vault_factory(vault_name='Test vault', username=username)
+    vault = await vault_factory(vault_name='Test vault', username=username)
     
     # Request
     header = await bearer_header_fabric(username=username)
-    url = url.format(vault_id=vault_id)
+    url = url.format(vault_id=vault.id)
     response = await client.post(
         url=url,
         headers=header,
@@ -191,17 +191,17 @@ async def test__vault_action_with_mismatched_vault_token__404(
     await user_factory(username=username)
     
     # Create 2 vaults
-    v_1_id = await vault_factory(vault_name="Vault 1", username=username)
-    v_2_id = await vault_factory(vault_name="Vault 2", username=username)
+    v_1 = await vault_factory(vault_name="Vault 1", username=username)
+    v_2 = await vault_factory(vault_name="Vault 2", username=username)
     
     # Vault action request to "Vault 1" using vault token of "Vault 2"
     b_header = await bearer_header_fabric(username=username)
-    v_header = await vault_header_fabric(username=username, vault_id=v_2_id)
+    v_header = await vault_header_fabric(username=username, vault_id=v_2.id)
     headers = {
         "Authorization": b_header['Authorization'],
         "Vault": v_header['Vault']
     }
-    url = url.format(vault_id=v_1_id)
+    url = url.format(vault_id=v_1.id)
     response = await client.post(
         url=url,
         headers=headers,
@@ -224,23 +224,23 @@ async def test__vault_actions_with_stolen_vault_token__parametrize(
     vault_header_fabric: VaultHeaderFabricProtocol
 ):
     # Creating users
-    user_1 = USERNAME + '_1'
-    user_2 = USERNAME + '_2'
-    await user_factory(username=user_1)
-    await user_factory(username=user_2)
+    username_1 = USERNAME + '_1'
+    username_2 = USERNAME + '_2'
+    await user_factory(username=username_1)
+    await user_factory(username=username_2)
     
     # Create vault for first user
-    vault_id = await vault_factory(vault_name="Vault", username=user_1)
+    vault = await vault_factory(vault_name="Vault", username=username_1)
     
     # Request with stolen vault_token
-    b_header = await bearer_header_fabric(username=user_2)
-    v_header = await vault_header_fabric(username=user_1, vault_id=vault_id)
+    b_header = await bearer_header_fabric(username=username_2)
+    v_header = await vault_header_fabric(username=username_1, vault_id=vault.id)
     headers = {
         "Authorization": b_header['Authorization'],
         "Vault": v_header['Vault']
     }
     
-    url = url.format(vault_id=vault_id)
+    url = url.format(vault_id=vault.id)
     response = await client.post(
         url=url,
         headers=headers,
@@ -262,21 +262,21 @@ async def test__vault_actions_ok__parametrize(
     vault_header_fabric: VaultHeaderFabricProtocol
 ):
     # Creating user
-    user = USERNAME
-    await user_factory(username=user)
+    username = USERNAME
+    await user_factory(username=username)
     
     # Create vault for user
-    vault_id = await vault_factory(vault_name="Vault", username=user)
+    vault = await vault_factory(vault_name="Vault", username=username)
     
     # Request
-    b_header = await bearer_header_fabric(username=user)
-    v_header = await vault_header_fabric(username=user, vault_id=vault_id)
+    b_header = await bearer_header_fabric(username=username)
+    v_header = await vault_header_fabric(username=username, vault_id=vault.id)
     headers = {
         "Authorization": b_header['Authorization'],
         "Vault": v_header['Vault']
     }
     
-    url = url.format(vault_id=vault_id)
+    url = url.format(vault_id=vault.id)
     response = await client.post(
         url=url,
         headers=headers,
@@ -297,20 +297,20 @@ async def test__vault_actions_missing_bearer_token__parametrize(
     vault_header_fabric: VaultHeaderFabricProtocol
 ):
     # Creating user
-    user = USERNAME
-    await user_factory(username=user)
+    username = USERNAME
+    await user_factory(username=username)
     
     # Create vault for user
-    vault_id = await vault_factory(vault_name="Vault", username=user)
+    vault = await vault_factory(vault_name="Vault", username=username)
     
     # Request without bearer token
-    v_header = await vault_header_fabric(username=user, vault_id=vault_id)
+    v_header = await vault_header_fabric(username=username, vault_id=vault.id)
     headers = {
         # "Authorization": b_header['Authorization'],
         "Vault": v_header['Vault']
     }
     
-    url = url.format(vault_id=vault_id)
+    url = url.format(vault_id=vault.id)
     response = await client.post(
         url=url,
         headers=headers,
@@ -333,15 +333,15 @@ async def test__vault_actions_bearer_session_is_not_active__parametrize(
     vault_header_fabric: VaultHeaderFabricProtocol
 ):
     # Creating user
-    user = USERNAME
-    await user_factory(username=user)
+    username = USERNAME
+    await user_factory(username=username)
     
     # Create vault for user
-    vault_id = await vault_factory(vault_name="Vault", username=user)
+    vault = await vault_factory(vault_name="Vault", username=username)
     
     # Logout request (deactivating bearer session)
-    b_header = await bearer_header_fabric(username=user)
-    v_header = await vault_header_fabric(username=user, vault_id=vault_id)
+    b_header = await bearer_header_fabric(username=username)
+    v_header = await vault_header_fabric(username=username, vault_id=vault.id)
     headers = {
         "Authorization": b_header['Authorization'],
         "Vault": v_header['Vault']
@@ -351,7 +351,7 @@ async def test__vault_actions_bearer_session_is_not_active__parametrize(
         headers=headers
     )
         
-    url = url.format(vault_id=vault_id)
+    url = url.format(vault_id=vault.id)
     response = await client.post(
         url=url,
         headers=headers,
@@ -374,21 +374,21 @@ async def test__vault_actions_with_expired_vault_token__parametrize(
     expired_vault_token_fabric: ExpiredVaultTokenFabricProtocol
 ):
     # Creating user
-    user = USERNAME
-    await user_factory(username=user)
+    username = USERNAME
+    await user_factory(username=username)
     
-    # Create vault for user
-    vault_id = await vault_factory(vault_name="Vault", username=user)
+    # Create vault for username
+    vault = await vault_factory(vault_name="Vault", username=username)
     
     # Vault action request
-    b_header = await bearer_header_fabric(username=user)
-    v_token = await expired_vault_token_fabric(username=user, vault_id=vault_id) # expired vault token
+    b_header = await bearer_header_fabric(username=username)
+    v_token = await expired_vault_token_fabric(username=username, vault_id=vault.id) # expired vault token
     headers = {
         "Authorization": b_header['Authorization'],
         "Vault": v_token
     }
         
-    url = url.format(vault_id=vault_id)
+    url = url.format(vault_id=vault.id)
     response = await client.post(
         url=url,
         headers=headers,
@@ -410,20 +410,20 @@ async def test__vault_actions_with_swapped_tokens__parametrize(
     vault_header_fabric: VaultHeaderFabricProtocol
 ):
     # Creating user
-    user = USERNAME
-    await user_factory(username=user)
+    username = USERNAME
+    await user_factory(username=username)
     
     # Create vault for user
-    vault_id = await vault_factory(vault_name="Vault", username=user)
+    vault = await vault_factory(vault_name="Vault", username=username)
     
     # Vault action request
-    b_header = await bearer_header_fabric(username=user)
-    v_header = await vault_header_fabric(username=user, vault_id=vault_id)
+    b_header = await bearer_header_fabric(username=username)
+    v_header = await vault_header_fabric(username=username, vault_id=vault.id)
     headers = {
         "Authorization": v_header['Vault'], # changed place of tokens
         "Vault": b_header['Authorization']  # changed place of tokens
     }   
-    url = url.format(vault_id=vault_id)
+    url = url.format(vault_id=vault.id)
     response = await client.post(
         url=url,
         headers=headers,

@@ -17,7 +17,7 @@ async def test_change_password__ok(
     bearer_header_fabric: BearerHeaderFabricProtocol,
     ):
     username = T.TEST_USERNAME
-    await user_factory(username=username)
+    user = await user_factory(username=username)
     header = await bearer_header_fabric(username=username)
     new_password = "New_password"
     data = ChangePasswordSchema(

@@ -49,7 +49,10 @@ async def db_session() -> AsyncIterator[AsyncSession]:
 
 
 @pytest_asyncio.fixture
-async def user_factory(client: AsyncClient):
+async def user_factory(
+    client: AsyncClient,
+    db_session: AsyncSession
+    ):
     async def _create_user(username: str, password: str = T.TEST_USER_PASSWORD):
         data = RegisterRequestData(username=username, password=password, telegram_id=None)
         response = await client.post(
@@ -57,7 +60,12 @@ async def user_factory(client: AsyncClient):
             json=data.model_dump(),
         )
         assert response.status_code == 201
-
+        
+        user_dao = UserDao(session=db_session)
+        user = await user_dao.get_user_by_field(field=UserFields.USERNAME, value=username)
+        assert user is not None
+        return user
+    
     return _create_user
 
 

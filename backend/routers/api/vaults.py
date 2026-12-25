@@ -17,6 +17,7 @@ from backend.schemas.server_requests import (
     CreateVaultDataRequest,
     PullRequestData,
     PushRequestData,
+    VaultNameModel
 )
 from backend.schemas.server_responses import (
     ApiResponse,
@@ -212,10 +213,11 @@ async def rename_vault__router(
     vault_data: RequstVaultDependecie = Depends(verify_vault_session),
 ):
     logger.info("Rename vault attempt; vault_id=%s", vault_id)
-
+    
     try:
+        vault_name_model = VaultNameModel(new_name=new_name)
         old_name = vault.name
-        vault.name = new_name.strip()
+        vault.name = vault_name_model.new_name
         vault.version += 1
         await db.commit()
 
@@ -227,10 +229,12 @@ async def rename_vault__router(
             data=RenameVaultResponse(
                 vault_id=vault.id,
                 old_vault_name=old_name,
-                new_vault_name=vault.name,
+                new_vault_name=vault_name_model.new_name,
             ),
         )
 
+    except ValidationError as e:
+        raise HTTPException(422, detail=e.errors()[0]["msg"])
     except HTTPException:
         raise
     except Exception:
@@ -406,7 +410,7 @@ async def push_vault(
         if vault is not None:
             raise HTTPException(409, detail="Vault with this name already exists")
 
-        encrypted_dek_bytes = base64.b64decode(payload.encrypted_dek)
+        encrypted_dek_bytes = payload.encrypted_dek.encode()
         new_vault = await vault_dao.create_vault(
             user_id=user_id,
             name=vault_name,
@@ -475,15 +479,15 @@ async def push_vault(
     )
 
 
-@api_vaults.post("/vaults/pull", response_model=ApiResponse[PullData])
+@api_vaults.post("/vaults/{vault_id}/pull", response_model=ApiResponse[PullData])
 async def pull_vault(
+    vault_id: int,
     payload: PullRequestData,
     response: Response,
     token_data: JWTDecodedData = Depends(verify_user),
     db: AsyncSession = Depends(get_db),
 ):
     user_id = int(token_data.sub)
-    vault_id = payload.vault_id
     vault_dao = VaultDao(session=db)
     vault = await vault_dao.get_vault_by_field(
         field=VaultFields.ID, value=vault_id, user_id=user_id
