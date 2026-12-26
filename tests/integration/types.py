@@ -41,10 +41,10 @@ class ExpiredVaultTokenFabricProtocol(Protocol):
         ...
         
 class SetBearerCookieProtocol(Protocol):
-    async def __call__(self, u_client: AsyncClient, username: str, password: str = ...) -> AsyncClient:
+    async def __call__(self, u_client: AsyncClient, username: str = ..., password: str = ...) -> AsyncClient:
         ...
         
 class SetVaultCookieProtocol(Protocol):
-    async def __call__(self, u_client: AsyncClient, vault_id: int, username: str, password: str = ...) -> AsyncClient:
+    async def __call__(self, u_client: AsyncClient, vault_id: int, username: str = ..., password: str = ...) -> AsyncClient:
         ...
        

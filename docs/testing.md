@@ -65,7 +65,6 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
 * `/tests/integration/api_tests/users/test_change_password.py` - Tests for `/api/change-password` router
   * `test_change_password__ok`
 
-
 * `/tests/integration/api_tests/vaults/test_vault_security.py` - Tests for `/api/vaults` access, bearer and vault token authorization
   * `test__get_non_existing_vault__404`
   * `test__get_vault__200`
@@ -82,6 +81,22 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
   * `test__vault_actions_bearer_session_is_not_active__parametrize`
   * `test__vault_actions_with_expired_vault_token__parametrize`
   * `test__vault_actions_with_swapped_tokens__parametrize`
+
+* `/tests/integration/api_tests/vaults/test_vault_functional.py` - Functional tests for `/api/vaults` endpoints (CRUD, unlock, push/pull)
+  * `test__create_vault__ok`
+  * `test__create_duplicate_vault__ok`
+  * `test__create_vault_with_wrong_salt__422`
+  * `test__create_vault_with_wrong_dek__422`
+  * `test__get_vaults__ok`
+  * `test__delete_vault__ok`
+  * `test__rename_vault__ok`
+  * `test__change_pin_vault__ok`
+  * `test__download_vault__ok`
+  * `test__vault_status__ok`
+  * `test__unlock_vault__ok`
+  * `test__push_vault`
+  * `test__pull_vault`
+
 
 ### Web Tests (tests using http)
 * `/tests/integration/web_tests/conftest.py` - fixtures for cookies
@@ -113,45 +128,39 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
   * `test__vault_actions_with_expired_vault_token__parametrize`
   * `test__vault_actions_with_swapped_tokens__parametrize`
 
-* `/tests/integration/api_tests/vaults/test_vault_functional.py` - Functional tests for `/api/vaults` endpoints (CRUD, unlock, push/pull)
+* `/tests/integration/web_tests/vaults/test_vault_functional.py` - Functional tests for `/web/vaults` endpoints (CRUD, info, download, status, unlock)
   * `test__create_vault__ok`
-  * `test__create_duplicate_vault__ok`
-  * `test__create_vault_with_wrong_salt__422`
-  * `test__create_vault_with_wrong_dek__422`
+  * `test__create_duplicate_vault__409`
   * `test__get_vaults__ok`
+  * `test__get_vault_info__ok`
   * `test__delete_vault__ok`
   * `test__rename_vault__ok`
   * `test__change_pin_vault__ok`
   * `test__download_vault__ok`
   * `test__vault_status__ok`
   * `test__unlock_vault__ok`
-  * `test__push_vault`
-  * `test__pull_vault`
+
 
 ---
 
 ## Missing Tests
 
 ### Web Tests: *(Priority: Medium)*
-* Functional vault tests
-  * POST /web/vaults/create - првоерка на действительно ли создается в бд с правильными данными
-  * GET /web/vaults - проверка на возвращает все vaults пользвоателя либо пустой список, без ошибок и лишних vault
-  * GET /web/vaults/{vault_id}/info - проверка на vault_id и данные vault
-  * POST /web/vaults/{vault_id}/delete - проверка на удаление
-  * POST /web/vaults/{vault_id}/rename - проверка на изменение и инкремент версии
-  * POST /web/vaults/{vault_id}/change-pin - проверка на закрепление
-  * POST /web/vaults/{vault_id}/download - проверка на правильность и структуру данных
-  * POST /web/vaults/{vault_id}/status - проверка на правильность и структуру данных
-  * POST /web/vaults/{vault_id}/unlock - проверка на расшифровку vault и создание сессии и правильного vault_token
-
-
+* Security vault password tests
+  * Parametrize tests for /add /get /delete /edit routes, 404, no tokens, swapped and wrong tokens
+* Functional vault password tests
+  * POST /web/vaults/{vault_id}/passwords/add - проверка entries, version, + дешифровка encrypted_paswords и проверка созданной записи
+  * POST /web/vaults/{vault_id}/passwords/get - (уже созданный password)  дешифровка encrypted_paswords и проверка записи
+  * POST /web/vaults/{vault_id}/passwords/delete - (уже созданный password) проверка удаления
+  * POST /web/vaults/{vault_id}/passwords/edit - PARAMETRIZE (уже созданный password) проверка entries, version, + дешифровка encrypted_paswords и проверка отредаченной записи + проверка валидации
+  
    
 
   
   
 
-### Web Tests: *(Priority: High)*
-* Functional vault and password tests
+### Api Tests: 
+* *(пусто)*
 
 ### Unit Tests:
 * *(пусто)*

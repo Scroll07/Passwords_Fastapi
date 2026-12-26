@@ -95,6 +95,46 @@ async def create_vault__router(
         logger.exception("Unexpected error while creating vault; user_id=%s", user_id)
         raise HTTPException(500, detail="Internal server error")
 
+@web_vaults.get("/vaults", response_model=ApiResponse[list[VaultData]])
+async def get_user_vaults__router(
+    token_data: JWTDecodedData = Depends(verify_web_user),
+    db: AsyncSession = Depends(get_db),
+    sort_by: SortByVaults = Query(SortByVaults.CREATED_AT),
+):
+    user_id = int(token_data.sub)
+    logger.info("Get user vaults; user_id=%s sort_by=%s", user_id, sort_by.value)
+
+    try:
+        dao = VaultDao(session=db)
+        vaults = await dao.get_user_vaults(user_id=user_id)
+
+        vaults_data = [
+            VaultData(
+                id=v.id,
+                name=v.name,
+                entries=v.entries,
+                pinned=v.pinned,
+                version=v.version,
+                created_at=v.created_at,
+                updated_at=v.updated_at,
+            )
+            for v in vaults
+        ]
+
+        vaults_data.sort(key=lambda b: getattr(b, sort_by))
+
+        logger.info("Vaults fetched; user_id=%s count=%s", user_id, len(vaults_data))
+        return ApiResponse(
+            ok=True,
+            detail="Vaults retrieved successfully",
+            data=vaults_data,
+        )
+
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Unexpected error while fetching user vaults; user_id=%s", user_id)
+        raise HTTPException(500, detail="Internal server error")
 
 @web_vaults.post("/vaults/{vault_id}/delete", response_model=ApiResponse[DeleteVaultResponse])
 async def delete_vault__router(
@@ -170,46 +210,6 @@ async def rename_vault__router(
         raise HTTPException(500, detail="Internal server error")
 
 
-@web_vaults.get("/vaults", response_model=ApiResponse[list[VaultData]])
-async def get_user_vaults__router(
-    token_data: JWTDecodedData = Depends(verify_web_user),
-    db: AsyncSession = Depends(get_db),
-    sort_by: SortByVaults = Query(SortByVaults.CREATED_AT),
-):
-    user_id = int(token_data.sub)
-    logger.info("Get user vaults; user_id=%s sort_by=%s", user_id, sort_by.value)
-
-    try:
-        dao = VaultDao(session=db)
-        vaults = await dao.get_user_vaults(user_id=user_id)
-
-        vaults_data = [
-            VaultData(
-                id=v.id,
-                name=v.name,
-                entries=v.entries,
-                pinned=v.pinned,
-                version=v.version,
-                created_at=v.created_at,
-                updated_at=v.updated_at,
-            )
-            for v in vaults
-        ]
-
-        vaults_data.sort(key=lambda b: getattr(b, sort_by))
-
-        logger.info("Vaults fetched; user_id=%s count=%s", user_id, len(vaults_data))
-        return ApiResponse(
-            ok=True,
-            detail="Vaults retrieved successfully",
-            data=vaults_data,
-        )
-
-    except HTTPException:
-        raise
-    except Exception:
-        logger.exception("Unexpected error while fetching user vaults; user_id=%s", user_id)
-        raise HTTPException(500, detail="Internal server error")
 
 @web_vaults.post("/vaults/{vault_id}/unlock", response_model=ApiResponse[None])
 async def unlock_vault__router(

@@ -112,6 +112,28 @@ async def test__get_another_users_vault__404(
     )
     assert response.status_code == 404
 
+async def test__get_another_users_vault_info__404(
+    client: AsyncClient,
+    user_factory: UserFabricProtocol,
+    vault_factory: VaultFabricProtocol,
+    set_bearer_cookie: SetBearerCookieProtocol,
+):
+    # Creating users
+    user_1 = T.TEST_USERNAME + "_1"
+    user_2 = T.TEST_USERNAME + "_2"
+    await user_factory(username=user_1)
+    await user_factory(username=user_2)
+
+    # Create vault for first user
+    vault = await vault_factory(vault_name="Vault", username=user_1)
+
+    # Second user tries to get vault_data using user_1's vault.id
+    client = await set_bearer_cookie(u_client=client, username=user_2)
+    response = await client.get(
+        url=f"/web/vaults/{vault.id}/info",
+    )
+    assert response.status_code == 404
+
 
 @pytest.mark.parametrize("url, payload", VAULT_ACTION_ENPOINTS)
 async def test__vault_action_without_vault_token__401(

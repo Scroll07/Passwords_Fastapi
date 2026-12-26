@@ -64,7 +64,7 @@ async def test__create_vault__ok(
     assert vault.id == created_vault_id
 
 
-async def test__create_duplicate_vault__ok(
+async def test__create_duplicate_vault__409(
     client: AsyncClient,
     user_factory: UserFabricProtocol,
     bearer_header_fabric: BearerHeaderFabricProtocol,
