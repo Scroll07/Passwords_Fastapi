@@ -1,12 +1,14 @@
 from fastapi import APIRouter, Body, Depends, HTTPException
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api_dependencies import RequstVaultDependecie
 from backend.core.logger import get_logger
 from backend.dependencies import get_db
 from backend.password_manager.core.password_tool import PasswordTool
-from backend.password_manager.schemas.passwords import Password, PasswordDataRequest
+from backend.password_manager.schemas.passwords import Password
 from backend.schemas.jwt import JWTDecodedData
+from backend.schemas.server_requests import PasswordDataRequest
 from backend.schemas.server_responses import ApiResponse
 from backend.web_dependencies import verify_vault_session, verify_web_user
 
@@ -22,7 +24,7 @@ web_passwords = APIRouter()
 )
 async def add__router(
     vault_id: int,
-    password_data: PasswordDataRequest,
+    payload: PasswordDataRequest,
     vault_data: RequstVaultDependecie = Depends(verify_vault_session),
     token_data: JWTDecodedData = Depends(verify_web_user),
     db: AsyncSession = Depends(get_db),
@@ -37,12 +39,13 @@ async def add__router(
             dek=vault_data.dek,
             session=db,
         )
-        pas_data = password_data.pas_data
+        pas_data = payload.pas_data
         await password_tool.add_command(
             service=pas_data.service,
             username=pas_data.username,
             password=pas_data.password,
             note=pas_data.note,
+            gen=payload.gen
         )
 
         vault_data.vault.entries += 1
@@ -54,14 +57,9 @@ async def add__router(
             ok=True,
             detail="Password entry created successfully",
         )
-    except ValueError as e:
-        logger.warning(
-            "ValueError while adding password; user_id=%s vault_id=%s error=%s",
-            user_id,
-            vault_id,
-            e,
-        )
-        raise HTTPException(400, detail=str(e))
+    except ValidationError as e:
+        logger.warning("Password entry creation validation error; user_id=%s; vault_id=%s", user_id, vault_id)
+        raise HTTPException(422, detail=e.errors()[0]["msg"])
     except HTTPException:
         raise
     except Exception:

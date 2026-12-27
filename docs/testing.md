@@ -140,6 +140,13 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
   * `test__vault_status__ok`
   * `test__unlock_vault__ok`
 
+* `/tests/integration/web_tests/vaults/passwords/test_passwords_funcrional.py` - Functional tests for `/web/vaults/{vault_id}/passwords` endpoints (add, get, update, delete)
+  * `test__add_password__ok`
+  * `test__add_password__parametrize`
+  * `test__get_passwords__parametrize`
+  * `test__delete_password__parametrize`
+  * `test__update_password__parametrize`
+
 
 ---
 
@@ -148,11 +155,7 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
 ### Web Tests: *(Priority: Medium)*
 * Security vault password tests
   * Parametrize tests for /add /get /delete /edit routes, 404, no tokens, swapped and wrong tokens
-* Functional vault password tests
-  * POST /web/vaults/{vault_id}/passwords/add - проверка entries, version, + дешифровка encrypted_paswords и проверка созданной записи
-  * POST /web/vaults/{vault_id}/passwords/get - (уже созданный password)  дешифровка encrypted_paswords и проверка записи
-  * POST /web/vaults/{vault_id}/passwords/delete - (уже созданный password) проверка удаления
-  * POST /web/vaults/{vault_id}/passwords/edit - PARAMETRIZE (уже созданный password) проверка entries, version, + дешифровка encrypted_paswords и проверка отредаченной записи + проверка валидации
+
   
    
 

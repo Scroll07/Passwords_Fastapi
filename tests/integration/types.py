@@ -48,3 +48,16 @@ class SetVaultCookieProtocol(Protocol):
     async def __call__(self, u_client: AsyncClient, vault_id: int, username: str = ..., password: str = ...) -> AsyncClient:
         ...
        
+class PasswordFactoryProtocol(Protocol):
+    async def __call__(
+        self,
+        p_service: str,
+        p_username: str,
+        p_password: str,
+        p_note: str,
+        p_gen: bool,
+        username: str = ..., 
+        password: str = ...,
+        vault_name: str = ...
+    ) -> Vaults:
+        ...

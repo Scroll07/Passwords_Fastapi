@@ -1,7 +1,10 @@
 import base64
 import binascii
 import string
-from pydantic import BaseModel, Field, field_validator
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+from backend.password_manager.schemas.passwords import Password
+
 
 CYRILLIC_LETTERS = "абвгдеёжзийклмнопрстуфхцчшщъыьэюяАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ"
 ALLOWED_SPECIAL_CHARS = " -_."
@@ -168,7 +171,31 @@ class WebChangePasswordSchema(ChangePasswordSchema):
             raise ValueError("Username should be without spaces")
         return value
 
+class PasswordDataRequest(BaseModel):
+    pas_data: Password
+    gen: bool = False
+    
+    @model_validator(mode='after')
+    def validate_pas_data(self) -> 'PasswordDataRequest':
+        data = self.pas_data
 
+        data.service = data.service.strip()
+        data.username = data.username.strip()
+        data.note = data.note.strip()
+
+        if not (1 <= len(data.service) <= 128):
+            raise ValueError('Service must be between 1 and 128 characters')
+
+        if not (1 <= len(data.username) <= 128):
+            raise ValueError('Username must be between 1 and 128 characters')
+
+        if not self.gen and not (1 <= len(data.password) <= 256):
+            raise ValueError('Password must be between 1 and 256 characters when gen is False')
+
+        if len(data.note) > 1000:
+            raise ValueError('Note must be at most 1000 characters')
+
+        return self
 
 
 

@@ -50,8 +50,10 @@ class PasswordTool:
                     service: str,
                     username: str,
                     password: str = "",
-                    note: str = "",):
-        if not password:
+                    note: str = "",
+                    gen: bool = False
+                ):
+        if gen or not password:
             password = secrets.token_urlsafe(24)
         
         passwords = self._load_passwords()
