@@ -147,20 +147,25 @@ docker compose -f tests/test-docker-compose.yml --env-file tests/.test.env up db
   * `test__delete_password__parametrize`
   * `test__update_password__parametrize`
 
+* `/tests/integration/web_tests/vaults/passwords/test_passwords_security.py` - Security tests for `/web/vaults/{vault_id}/passwords` endpoints (auth cookies, token confusion, IDOR, expired/inactive sessions)
+  * `test__missing_bearer_cookie__401`
+  * `test__missing_vault_cookie__401`
+  * `test__swapped_tokens__401`
+  * `test__non_exist_vault__404`
+  * `test__mismatched_vault_token__404`
+  * `test__another_users_vault__404`
+  * `test__stolen_vault_token__404`
+  * `test__bearer_session_is_not_active__401`
+  * `test__expired_vault_token__401`
+  * `test__corrupted_vault_token__401`
+
 
 ---
 
 ## Missing Tests
 
-### Web Tests: *(Priority: Medium)*
-* Security vault password tests
-  * Parametrize tests for /add /get /delete /edit routes, 404, no tokens, swapped and wrong tokens
-
-  
-   
-
-  
-  
+### Web Tests:
+* *(пусто)*
 
 ### Api Tests: 
 * *(пусто)*

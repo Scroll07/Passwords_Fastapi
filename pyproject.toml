@@ -1,7 +1,7 @@
 [project]
 name = "password-backend-fastapi"
-version = "0.1.0"
-description = "Add your description here"
+version = "1.0.0"
+description = "Secure password manager backend built with FastAPI, SQLAlchemy, and Fernet encryption, featuring JWT authentication and vault synchronization."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
