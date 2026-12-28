@@ -11,7 +11,7 @@ def add_cookie(response: Response, key: str, value: str, expires: datetime) -> N
         key=key,
         value=value,
         expires=expires,
-        secure=False,       #No https yet
+        secure=True,       #True with https
         samesite="lax",
         httponly=True
     )

@@ -35,7 +35,6 @@ function CreatePasswordPage() {
             const contentType = response.headers.get("content-type")
             if (response.ok) {
                 SetLoading(false)
-                return
             } else if (contentType && contentType.includes('application/json')){
                 const response_data = await response.json()
                 const response_error = response_data['detail'] || "No detail from server"

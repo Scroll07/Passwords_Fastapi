@@ -3,7 +3,6 @@ import os
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
-BACKUPS = BASE_DIR / "BACKUPS_DATA"
 
 
 class Settings:
@@ -22,5 +21,20 @@ class Settings:
     ADMIN_PASSWORD: str | None = os.getenv("ADMIN_PASSWORD")
     
 
+class TestVariables:
+    TEST_USERNAME: str = "TestUser"
+    TEST_USER_PASSWORD: str = 'Strong_password_123'
+    TEST_TELEGRAM_ID: int = 1910592094
+    TEST_ENGINE_URL: str = "postgresql+asyncpg://test_user:test_pass@localhost:5432/test_db"
+    TEST_SECRET_KEY = "wjeQv9BfnQYKPSB-gjvmfujfh3jri3j0"
+    TEST_VAULT_SALT = 'm9Go55kH3CtBbd6ju0fqSQ=='
+    TEST_VAULT_ENCRYPTED_DEK = 'gAAAAABrDy60ks3DrCuclBFVd0j58puh84nnLBN6w6EfXX_MP9Z8FYWCcJyXRFwBTreBsNnT1iXWWuyngSABDy8NeJFJY8GKKTUmuXvC9NEcLCaq5YgyuRM_hl0Svw_gJsyomBV7CQJt'
+    TEST_VAULT_NAME = 'Vault'
+    TEST_VAULT_PASSWORD = 'test'
+
+
 def get_settings() -> Settings:
     return Settings()
+
+def get_test_variables() -> TestVariables:
+    return TestVariables()

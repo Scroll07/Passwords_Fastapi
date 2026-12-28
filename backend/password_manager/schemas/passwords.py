@@ -1,5 +1,5 @@
 from enum import StrEnum
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
 
 class UserVault(BaseModel):
@@ -43,9 +43,7 @@ class KeyringValues(StrEnum):
     LAST_ACTION = "last_action"
     
     
-class PasswordDataRequest(BaseModel):
-    pas_data: Password
-    gen: bool = False
+
     
 
 class EncryptedData(BaseModel):

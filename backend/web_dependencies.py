@@ -1,18 +1,18 @@
 from fastapi import Body, HTTPException, Depends, Request
 from fastapi.responses import Response
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 from jwt.exceptions import InvalidTokenError, ExpiredSignatureError
 
-from backend.api_dependencies import get_db, get_jwt_service
+from backend.api_dependencies import RequstVaultDependecie, get_db, get_jwt_service
+from backend.schemas.server_requests import WebChangePasswordSchema
 from backend.services.cookies import add_bearer_cookie, add_refresh_cookie
 from backend.dao.session_dao import SessionDao
 from backend.schemas.db_schema import UserFields, SessionType
 from backend.dao.userDao import UserDao
 from backend.schemas.jwt import JWTDecodedData
 from backend.services.jwt_service import JWT_Service, create_token_and_session
-from backend.schemas.base import WebChangePasswordSchema
 from backend.core.logger import get_logger
-from backend.schemas.requests import RequstVaultDependecie
 from backend.dao.vaultDao import VaultDao, VaultFields, Vaults
 from backend.services.secrets import DekFernet
 
@@ -54,7 +54,7 @@ async def _web_try_refresh_token(
         if user.id != int(refresh_token_data.sub):
             raise HTTPException(401, "Invalid session binding")
         return refresh_token_data
-    except InvalidTokenError as e:
+    except (InvalidTokenError, ValidationError) as e:
         logger.exception(e)
         raise HTTPException(401, "Wrong refresh token")
     except Exception as e:
@@ -118,10 +118,10 @@ async def verify_web_user(
         
             await db.commit()
             return refresh_token_data
-        except InvalidTokenError as e:
+        except (InvalidTokenError, ValidationError) as e:
             logger.exception(e)
             raise HTTPException(401, "Wrong refresh token") 
-    except InvalidTokenError as e:
+    except (InvalidTokenError, ValidationError) as e:
         logger.exception(e)
         raise HTTPException(401, "Wrong bearer token")
     except HTTPException as e:
@@ -133,22 +133,20 @@ async def verify_web_user(
     
 async def verify_web_refresh_token(
     request: Request,
-    db = Depends(get_db)
+    db = Depends(get_db),
+    jwt_service: JWT_Service = Depends(get_jwt_service),
 ) -> JWTDecodedData:
     try:
         refresh_token = request.cookies.get("refresh_token")
         if refresh_token is None:
             raise HTTPException(401, "No bearer token")
-
-        jwt_servise = get_jwt_service()
-        token_data = jwt_servise.verify_token(token=refresh_token)
-        
+        token_data = jwt_service.verify_token(token=refresh_token)
         user_dao = UserDao(session=db)
         user = await user_dao.get_user_by_field(field=UserFields.ID, value=int(token_data.sub))
         if user is None:
             raise HTTPException(401, "Wrong user data")
         if not user.is_active:
-            raise HTTPException(401, "This accaunt is not active")
+            raise HTTPException(401, "This account is not active")
         
         dao = SessionDao(session=db)
         session = await dao.get_session(session_id=token_data.sid)
@@ -163,7 +161,7 @@ async def verify_web_refresh_token(
     
         return token_data
     
-    except InvalidTokenError as e:
+    except (InvalidTokenError, ValidationError) as e:
         logger.exception(e)
         raise HTTPException(401, "Wrong refresh token")
     except HTTPException as e:
@@ -215,10 +213,8 @@ async def web__check_vault_exists(
     vault_dao = VaultDao(session=db)
     vault = await vault_dao.get_vault_by_field(field=VaultFields.ID, value=vault_id, user_id=user_id)
     if not vault:
-        logger.debug("Vault is None")
         raise HTTPException(404, "Wrong vault data")
     if vault_id != vault.id:
-        logger.debug("Wrong vault id")
         raise HTTPException(401, "Wrong vault data")
     
         
@@ -235,6 +231,10 @@ async def verify_vault_session(
         vault_token = request.cookies.get("vault_token")
         if vault_token is None:            
             raise HTTPException(401, "No vault token")
+        vault_id = request.path_params.get("vault_id")
+        if not vault_id:
+            raise HTTPException(400, detail="Wrong uri path")
+        vault_id = int(vault_id)
         token_data = jwt_service.verify_vault_token(token=vault_token)
         user_id = int(token_data.sub)
         user_dao = UserDao(session=db)
@@ -250,9 +250,10 @@ async def verify_vault_session(
             raise HTTPException(401, "Wrong session id, session does not exists")
         if not session.is_active:
             raise HTTPException(401, "Session was expired, try to use master password")
-    
-        if user.id != user_id:
+        if not (user.id == user_id == vault.user_id == session.user_id):
             raise HTTPException(401, "Invalid session binding")
+        if not (session.vault_id == vault.id == vault_id):
+            raise HTTPException(404, "No vault with such id")
         
         # get dek
         encrypted_dek = token_data.encrypted_dek
@@ -267,7 +268,7 @@ async def verify_vault_session(
     except ExpiredSignatureError:
         logger.info("Vault token was expired")
         raise HTTPException(401, "Vault session was expired")
-    except InvalidTokenError as e:
+    except (InvalidTokenError, ValidationError) as e:
         logger.exception(e)
         raise HTTPException(401, "Wrong vault token")
     except HTTPException as e:

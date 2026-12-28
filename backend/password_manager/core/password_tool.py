@@ -50,8 +50,10 @@ class PasswordTool:
                     service: str,
                     username: str,
                     password: str = "",
-                    note: str = "",):
-        if not password:
+                    note: str = "",
+                    gen: bool = False
+                ):
+        if gen or not password:
             password = secrets.token_urlsafe(24)
         
         passwords = self._load_passwords()
@@ -83,7 +85,7 @@ class PasswordTool:
         
         
         if not data:
-            raise ValueError("No entries were found")
+            return []
 
         if get_all:
             passwords = sorted([p for p in data.passwords], key=lambda x: x.service)
@@ -117,13 +119,13 @@ class PasswordTool:
                     break
         
         if not is_deleted:
-            raise ValueError("Wrong service")
+            raise ValueError(f"No service was found with label: '{service}'")
         
         await self._save_passwords(passwords=passwords)
         
     async def edit_command(
         self,
-        serivce: str,
+        service: str,
         username: str | None = None,
         password: str | None = None,
         note: str | None = None
@@ -133,7 +135,7 @@ class PasswordTool:
         #Finding password to edit
         pas_to_change = None
         for pas in passwords.passwords:
-            if pas.service == serivce.strip():
+            if pas.service == service.strip():
                 pas_to_change = pas
                 break
         

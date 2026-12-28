@@ -1,23 +1,31 @@
 from fastapi import Body, HTTPException, Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 from jwt.exceptions import InvalidTokenError, ExpiredSignatureError
 
 from backend.dao.session_dao import SessionDao
-from backend.dependencies import get_db, get_jwt_service
+from backend.dao.vaultDao import VaultDao, VaultFields
+from backend.dependencies import get_db
+from backend.models.model import Vaults
 from backend.schemas.db_schema import UserFields, UserRoles, SessionType
 from backend.dao.userDao import UserDao
 from backend.schemas.jwt import JWTDecodedData
-from backend.services.jwt_service import JWT_Service, create_token_and_session
-from backend.schemas.base import ChangePasswordSchema
+from backend.schemas.server_requests import ChangePasswordSchema
+from backend.services.jwt_service import JWT_Service, create_token_and_session, get_jwt_service
 from backend.core.logger import get_logger
+from backend.services.secrets import DekFernet
 
 
 logger = get_logger(__name__)
 
 security = HTTPBearer()
 
-
+class RequstVaultDependecie(BaseModel):
+    vault: Vaults
+    dek: bytes
+    
+    model_config = ConfigDict(arbitrary_types_allowed=True)
 
 
 async def _api_try_refresh_token(
@@ -54,7 +62,7 @@ async def _api_try_refresh_token(
         if user.id != int(refresh_token_data.sub):
             raise HTTPException(401, "Invalid session binding")
         return refresh_token_data
-    except InvalidTokenError as e:
+    except (InvalidTokenError, ValidationError) as e:
         logger.exception(e)
         raise HTTPException(401, "Wrong refresh token")
     except Exception as e:
@@ -98,11 +106,11 @@ async def verify_user(
                 jwt_service=jwt_service
             )
             return refresh_token_data
-        except InvalidTokenError as e:
+        except (InvalidTokenError, ValidationError) as e:
             logger.exception(e)
             raise HTTPException(401, "Wrong refresh token") 
         
-    except InvalidTokenError as e:
+    except (InvalidTokenError, ValidationError) as e:
         logger.exception(e)
         raise HTTPException(401, "Wrong bearer token") 
     except HTTPException as e:
@@ -130,7 +138,7 @@ async def verify_refresh_token(
         if user is None:
             raise HTTPException(401, "Wrong user data")
         if not user.is_active:
-            raise HTTPException(401, "This accaunt is not active")
+            raise HTTPException(401, "This account is not active")
         
         dao = SessionDao(session=db)
         session = await dao.get_session(session_id=token_data.sid)
@@ -145,7 +153,7 @@ async def verify_refresh_token(
     
         return token_data
     
-    except InvalidTokenError as e:
+    except (InvalidTokenError, ValidationError) as e:
         logger.exception(e)
         raise HTTPException(401, "Wrong refresh token")
     except HTTPException as e:
@@ -186,3 +194,90 @@ async def validate_change_passwords(
         current_password=current_password,
         new_password=new_password
     )
+    
+    
+async def api__check_vault_exists(
+    request: Request,
+    token_data: JWTDecodedData = Depends(verify_user),
+    db: AsyncSession = Depends(get_db),
+) -> Vaults:
+    # # Получить информацию пользователя (username  и т.д.)
+    # user_id = int(token_data.sub)
+    # dao = UserDao(session=db)
+    # user_data = await dao.get_user_data(user_id=user_id)
+    # if not user_data:
+    #     raise HTTPException(404, "Wrongg user data")
+    
+    # Проверить существует ли `vault`
+    vault_id = request.path_params.get("vault_id")
+    if not vault_id:
+        raise HTTPException(400, detail="Wrong uri path")
+    vault_id = int(vault_id)
+    user_id = int(token_data.sub)
+    vault_dao = VaultDao(session=db)
+    vault = await vault_dao.get_vault_by_field(field=VaultFields.ID, value=vault_id, user_id=user_id)
+    if not vault:
+        raise HTTPException(404, "Wrong vault data")
+    if vault_id != vault.id:
+        raise HTTPException(401, "Wrong vault data")
+    
+        
+    return vault
+
+
+
+async def verify_vault_session(
+    request: Request,
+    db = Depends(get_db),
+    vault: Vaults = Depends(api__check_vault_exists),
+    jwt_service: JWT_Service = Depends(get_jwt_service)    
+) -> RequstVaultDependecie:
+    try:
+        vault_token = request.headers.get("Vault")
+        if vault_token is None:            
+            raise HTTPException(401, "No vault token")
+        vault_id = request.path_params.get("vault_id")
+        if not vault_id:
+            raise HTTPException(400, detail="Wrong uri path")
+        vault_id = int(vault_id)
+        token_data = jwt_service.verify_vault_token(token=vault_token)        
+        user_id = int(token_data.sub)
+        user_dao = UserDao(session=db)
+        user = await user_dao.get_user_by_field(field=UserFields.ID, value=user_id)
+        if user is None:
+            raise HTTPException(401, "Wrong user data")
+        if not user.is_active:
+            raise HTTPException(401, "This account is not active")
+        dao = SessionDao(session=db)
+        session = await dao.get_session(session_id=token_data.sid)
+        if session is None:
+            raise HTTPException(401, "Wrong session id, session does not exists")
+        if not session.is_active:
+            raise HTTPException(401, "Session was expired, try to use master password")
+        if not (user.id == user_id == vault.user_id == session.user_id):
+            raise HTTPException(401, "Invalid session binding")
+        if not (session.vault_id == vault.id == vault_id):
+            raise HTTPException(404, "No vault with such id")
+        
+        # get dek
+        encrypted_dek = token_data.encrypted_dek
+        dek_fernet = DekFernet()
+        dek = dek_fernet.decrypt_dek(encrypted_dek=encrypted_dek) 
+    
+        return RequstVaultDependecie(
+            vault=vault,
+            dek=dek
+        )
+    
+    except ExpiredSignatureError:
+        logger.info("Vault token was expired")
+        raise HTTPException(401, "Vault session was expired")
+    except (InvalidTokenError, ValidationError) as e:
+        logger.exception(e)
+        raise HTTPException(401, "Wrong vault token")
+    except HTTPException as e:
+        logger.exception(e)
+        raise e
+    except Exception as e:
+        logger.exception(e)
+        raise HTTPException(500, "Internal server error")

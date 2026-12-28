@@ -5,7 +5,7 @@ function HomePage() {
     <main className="home-page">
       <section className="hero">
         <div className="container">
-          <p className="hero-badge">v1.2.0 — open source</p>
+          <p className="hero-badge">v1.0.0 — open source</p>
           <h1>Password management for the command line.</h1>
           <p className="hero-description">
             Pas CLI is a local-first password manager for developers.
